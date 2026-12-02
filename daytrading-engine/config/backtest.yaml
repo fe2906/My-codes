@@ -1,0 +1,68 @@
+# Configurações do backtest — editar aqui evita ficar passando args na CLI.
+# Qualquer flag passada via linha de comando faz override do valor daqui.
+
+# --- Janela ---
+start: 2026-03-01           # YYYY-MM-DD (inclusivo)
+end: 2026-05-05             # YYYY-MM-DD (exclusivo) — cobre dias com tick BID/ASK
+
+# --- Universo ---
+tickers:
+  - WDOA Curncy
+  - XBA Index
+
+# --- Saída ---
+# Se vazio/null, gera automaticamente como `backtests/bt_<YYYY-MM-DD_HHMMSS>`.
+# Mantenha vazio pra rodadas exploratórias, ou nomeie pra runs reproduzíveis.
+out: null
+
+# --- Capital ---
+starting_aum: 1000000.0
+
+# --- Slippage (pontos de preço, por ticker) ---
+# BUY paga +N pontos sobre o close de referência; SELL recebe -N.
+# Modela cruzar o spread + impacto no book. WDO mini ~0.5pt; WIN/XBA ~5pt.
+# Setar 0 (ou omitir o ticker) desliga slippage pra esse instrumento.
+slippage:
+  WDOA Curncy: 0.5
+  XBA Index: 5.0
+
+# --- Sizer ---
+# contracts: null → usa VolTargetSignalMultSizer (alinha com paper).
+# contracts: 1, 2, ... → força FixedContractSizer com N contratos.
+contracts: null
+margin_pct_per_trade: 0.15  # fração do AUM em margem por entrada base
+mult_max: 2.0               # cap do signal-multiplier sobre a base
+
+# --- Feed ---
+# mock: true → MockBloombergFeed (lê só do cache; rápido e barato)
+# mock: false → RealBloombergFeed (Bloomberg precisa estar aberto)
+mock: true
+
+# --- Tick warmup ---
+# with_ticks: false → só bars; OBI/VPIN ficam quietos no backtest
+# with_ticks: true → puxa ticks históricos (caro em quota Bloomberg)
+with_ticks: true            # OBI/VPIN precisam de book histórico (BID/ASK)
+
+# --- Meta-modelo ---
+# meta_model_dir: null → sem filtro de meta-modelo
+# meta_model_dir: "<path>" → carrega MetaPipeline do diretório
+meta_model_dir: null
+
+# --- Out-of-sample (usado por scripts/run_oos.py) ---
+# Workflow:
+#   1. roda grid search em [train_start, train_end] otimizando bollinger e
+#      fibonacci (params ótimos por Sharpe robusto, n_trades >= min_trades);
+#   2. monta o set de estratégias com esses params (mais as outras do
+#      strategies.yaml com enabled: true);
+#   3. roda backtest no treino (in-sample) e no teste (out-of-sample);
+#   4. salva ambos os resultados e gera comparação Sharpe / PF / P&L IS vs OOS.
+oos:
+  train_start: 2026-02-01    # cache de WDO/XBA começa em Fev/26
+  train_end: 2026-04-01      # exclusivo
+  test_start: 2026-04-01
+  test_end: 2026-05-05       # exclusivo
+  out: backtests/oos
+  min_trades: 20             # robustez: descarta combos com < N trades em treino
+  optimize:
+    bollinger: true
+    fibonacci: true

@@ -1,0 +1,33 @@
+# Daytrade Engine — dependências de runtime.
+# Use: pip install -r requirements.txt
+# (ou rodar install.bat na primeira vez)
+
+# Bloomberg
+blpapi
+
+# Dados / cache
+pandas
+duckdb
+pyarrow
+
+# Numérico / ML
+numpy
+scipy
+scikit-learn
+xgboost
+hmmlearn
+ripser
+
+# Calendário / fuso
+pandas_market_calendars
+
+# Dashboard web
+streamlit
+streamlit-autorefresh
+plotly
+
+# Infra
+pyyaml
+
+# Testes (opcional em produção, necessário para CI)
+pytest

@@ -1,0 +1,30 @@
+# Especificação dos instrumentos negociáveis. Calendário e timezone vêm
+# do market referenciado (ver config/markets.yaml).
+# Margens/fees informados pelo diretor de risco em 2026-05-01.
+#
+# `fee_model` aqui é override do default do mercado. Mini-contratos B3 têm
+# corretagem fixa por contrato (não percentual), então definem o próprio.
+
+mini_indice:
+  bbg_ticker: "XBA Index"
+  contract_code_prefix: "WIN"
+  market: "B3"
+  point_value: 0.20              # R$ por ponto
+  tick_size_points: 5
+  margin_pct_daytrade: 0.18      # 18% do nocional
+  flatten_before_close_min: 10
+  fee_model:
+    type: "b3_futures"
+    brl_per_contract: 0.16
+
+mini_dolar:
+  bbg_ticker: "WDOA Curncy"
+  contract_code_prefix: "WDO"
+  market: "B3"
+  point_value: 10.0              # R$ 10 por ponto
+  tick_size_points: 0.5
+  margin_pct_daytrade: 0.135     # 13.5% do nocional
+  flatten_before_close_min: 10
+  fee_model:
+    type: "b3_futures"
+    brl_per_contract: 0.12

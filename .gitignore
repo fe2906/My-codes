@@ -1,0 +1,39 @@
+# credenciais
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# dados e saidas geradas
+data/
+dados_hist/
+reports/
+backtests/
+logs/
+models/
+cache/
+*.db
+*.sqlite
+*.duckdb
+*.csv
+*.csv.gz
+*.parquet
+*.pkl
+*.log
+
+# daytrading: data/ e pacote de codigo (data/ingestion, data/reference)
+!daytrading-engine/data/
+daytrading-engine/data/*
+!daytrading-engine/data/__init__.py
+!daytrading-engine/data/ingestion/
+!daytrading-engine/data/reference/
+daytrading-engine/data/cache/

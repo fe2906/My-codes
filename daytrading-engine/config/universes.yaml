@@ -1,0 +1,26 @@
+# Universos negociáveis. Cada universo é um conjunto de tickers Bloomberg
+# que compartilha um mercado. Pode ser estático (lista fixa) ou dinâmico
+# (constituintes de um índice em uma data — resolvidos pelo cache da
+# Subfase 1.5.D).
+#
+# Estratégias e o motor de elegibilidade consomem `Universe.members_on(date)`.
+
+universes:
+  futures_br:
+    type: "static"
+    market: "B3"
+    members:
+      - "WDOA Curncy"          # Mini Dólar
+      - "XBA Index"            # Mini Índice
+
+  ibx_100:
+    type: "index_members"
+    market: "B3"
+    index_bbg_ticker: "IBX Index"
+    refresh: "daily"           # frequência de re-fetch da composição
+
+  ndx_100:
+    type: "index_members"
+    market: "XNAS"
+    index_bbg_ticker: "NDX Index"
+    refresh: "daily"

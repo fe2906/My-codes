@@ -1,0 +1,111 @@
+ob_imbalance_v1:
+  enabled: true
+  tickers:
+  - WDOA Curncy
+  - XBA Index
+  obi_long_threshold: 0.4
+  obi_short_threshold: 0.4
+  flat_band: 0.15
+  vpin_max_threshold: 0.25
+  vpin_bucket_volume: 1000
+  vpin_window_buckets: 50
+  vpin_sigma_window: 50
+  obi_ema_alpha: 0.15
+  min_holding_bars: 2
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+orb_v1:
+  enabled: false
+  tickers:
+  - XBA Index
+  range_minutes: 30
+  target_multiple: 1.5
+  stop_at_opposite_range: true
+  max_trades_per_day: 1
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+fibonacci_v1__wdo:
+  type: fibonacci_v1
+  enabled: true
+  tickers:
+  - WDOA Curncy
+  swing_window: 60
+  entry_levels:
+  - 0.5
+  - 0.618
+  exit_level: 0.382
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+fibonacci_v1__xba:
+  type: fibonacci_v1
+  enabled: true
+  tickers:
+  - XBA Index
+  swing_window: 30
+  entry_levels:
+  - 0.382
+  - 0.5
+  exit_level: 0.236
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+bollinger_rsi_v1__wdo:
+  type: bollinger_rsi_v1
+  enabled: true
+  tickers:
+  - WDOA Curncy
+  ma_period: 50
+  bb_std: 1.5
+  rsi_period: 14
+  rsi_overbought: 70.0
+  rsi_oversold: 30.0
+  rsi_exit_mid: 60.0
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+bollinger_rsi_v1__xba:
+  type: bollinger_rsi_v1
+  enabled: false
+  tickers:
+  - XBA Index
+  ma_period: 30
+  bb_std: 2.5
+  rsi_period: 7
+  rsi_overbought: 75.0
+  rsi_oversold: 25.0
+  rsi_exit_mid: 50.0
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all
+mean_reversion_win_wdo_v1:
+  enabled: true
+  ticker_a: XBA Index
+  ticker_b: WDOA Curncy
+  beta: 25.0
+  beta_window: 120
+  beta_min_samples: 30
+  lookback_bars: 90
+  min_samples: 20
+  entry_sigma: 2.5
+  exit_sigma: 0.5
+  max_half_life_bars: 20
+  regime_filter:
+    enabled: false
+    hmm_mode: low_vol_only
+    tda_z_threshold: null
+    composite_mode: all

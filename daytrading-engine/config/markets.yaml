@@ -1,0 +1,30 @@
+# Mercados onde o sistema opera. Cada instrumento referencia um market
+# code (campo `market` em instruments.yaml). Calendário e timezone vivem
+# aqui — instruments.yaml não duplica essa informação.
+#
+# `default_fee_model` é o fee aplicado a qualquer instrumento do mercado
+# que NÃO definir o seu próprio fee_model. Cobre a Camada 1.5.C/D quando
+# universos IBX/NDX entrarem (todas as ações usam o default do mercado).
+
+B3:
+  timezone: "America/Sao_Paulo"
+  calendar: "BMF"            # pandas_market_calendars usa close 17:00 (desatualizado)
+  currency: "BRL"
+  # Override do horário do pregão de futuros (mini WDO/WIN B3):
+  session_open_local: "09:00"
+  session_close_local: "18:30"
+  # Forçamos flatten às 17:00 mesmo que o pregão vá até 18:30, pra fechar
+  # com bom tempo de execução antes do encerramento.
+  flatten_at_local_time: "17:00"
+  default_fee_model:
+    type: "b3_equity"        # 0.50% × 5% = 0.025% do financeiro (acoes BR)
+    pct_of_notional: 0.00025
+
+XNAS:
+  timezone: "America/New_York"
+  calendar: "NASDAQ"          # pandas_market_calendars; fecha 16:00 NY
+  currency: "USD"
+  default_fee_model:
+    type: "us_equity"         # USD 0.0020/share, cap 1% do nocional
+    usd_per_share: 0.0020
+    cap_pct_notional: 0.01

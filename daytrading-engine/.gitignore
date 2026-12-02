@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Cache de dados (Camada 1)
+data/cache/*
+!data/cache/.gitkeep
+
+# Logs (incluindo audit log de PAPER/LIVE)
+logs/*
+!logs/.gitkeep
+
+# Banco local de paper trading
+*.sqlite
+*.db
+
+# IDE
+.vscode/
+.idea/
+
+# Testes / cobertura
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage

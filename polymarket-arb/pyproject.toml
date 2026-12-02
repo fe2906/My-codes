@@ -1,0 +1,40 @@
+[project]
+name = "polymarket-arb"
+version = "0.0.1"
+description = "Scanner de arbitragem e valor em Polymarket (read-only, gera relatório Top-10)"
+requires-python = ">=3.11"
+dependencies = [
+    # ingestão / HTTP
+    "httpx",
+    # cache local
+    "duckdb",
+    # infra
+    "loguru",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+]
+
+[project.scripts]
+polymarket-arb = "polymarket_arb.cli:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PLC"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"

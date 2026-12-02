@@ -1,0 +1,9 @@
+requests>=2.31
+pandas>=2.0
+numpy>=1.24
+py7zr>=0.21   # somente para o backfill historico (arquivos .7z do tcgcsv)
+playwright>=1.40  # somente para a arbitragem LigaPokemon (liga-scan). Apos instalar:
+                  #   python -m playwright install chromium
+pytesseract>=0.3.10  # OCR dos precos ofuscados da Liga (precisa do Tesseract-OCR no sistema:
+                     #   https://github.com/UB-Mannheim/tesseract/wiki)
+Pillow>=10.0         # manipulacao das imagens de preco antes do OCR

@@ -1,0 +1,57 @@
+[project]
+name = "daytrade-engine"
+version = "0.0.1"
+description = "Sistema de day trading sistemático (B3: WDO/WIN), event-driven"
+requires-python = ">=3.11"
+dependencies = [
+    # Camada 1 — ingestão
+    "blpapi",
+    "pandas",
+    "polars",
+    "duckdb",
+    "pyarrow",
+    # Camada 2/3 — features e modelos
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "xgboost",
+    "lightgbm",
+    "hmmlearn",
+    "statsmodels",
+    # Camada 7 — dashboard
+    "streamlit",
+    "plotly",
+    # calendário/fuso por mercado (Fase 1.5)
+    "pandas_market_calendars",
+    # infra
+    "pyyaml",
+    "loguru",
+    "sqlalchemy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "hypothesis",
+    "ruff",
+    "mypy",
+]
+tda = [
+    "giotto-tda",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PLC"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"

@@ -1,0 +1,9 @@
+requests>=2.31
+pandas>=2.2      # resample("ME") exige 2.2+
+numpy>=1.26
+scipy>=1.11
+statsmodels>=0.14
+matplotlib>=3.8
+Pillow>=10.0
+xbbg>=1.5        # Bloomberg (precos); exige blpapi e o Terminal logado
+yfinance>=0.2.40 # so para o modulo antigo (prices.py)

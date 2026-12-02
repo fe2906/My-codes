@@ -1,0 +1,28 @@
+# Limites duros do risk overlay (Camada 5).
+# Estes limites NÃO podem ser sobrescritos por estratégia ou meta-modelo.
+# A integridade do arquivo é validada por hash no boot do sistema.
+
+# --- Capital ---
+aum_brl: 1000000.0                 # AUM: R$ 1.000.000 (atualizado p/ permitir Kelly funcionar)
+margin_usage_max_pct: 0.70         # perfil agressivo: até 70% do AUM em margem simultânea
+
+# --- Invariante de produto: day-trade puro ---
+no_overnight_positions: true       # nunca manter posição overnight
+flatten_at_eod: true               # kill switch automático antes do close
+# `flatten_before_close_min` por instrumento vive em config/instruments.yaml
+
+# --- Drawdown ---
+max_drawdown_daily_pct: 3.0        # kill switch a -R$ 30k em R$ 1M AUM (perfil agressivo)
+
+# --- Posição ---
+max_position_per_asset:
+  "XBA Index": 60                  # teto p/ sizer agressivo (vol-target × signal mult 2×)
+  "WDOA Curncy": 60                # teto p/ sizer agressivo
+
+# --- Trades consecutivos perdedores ---
+max_consecutive_losing_trades: 5
+
+# --- Circuit breaker em vol anormal ---
+volatility_circuit_breaker:
+  vol_window_minutes: 5
+  vol_multiplier_threshold: 3.0    # trava se vol > 3× mediana do dia

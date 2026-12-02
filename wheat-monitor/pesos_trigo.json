@@ -1,0 +1,42 @@
+{
+  "_leia_me": [
+    "Pesos do Monitor de Trigo. Editar aqui, salvar e rodar python main.py.",
+    "DIRECAO (proximas 4 a 13 semanas): so fatores que passaram no teste historico (estudo_fatores.py), medido sobre a mesma nota usada aqui. Pesos iguais porque pesos moveis por correlacao recente nao melhoraram o acerto de forma consistente.",
+    "PRESSAO (o que move o preco agora): clima nos exportadores (anda junto com o preco no mesmo mes, sem previsao do mes seguinte), noticias (sem teste historico) e estoques dos exportadores (relacao anual de nivel). Pesos provisorios: o score_historico.csv grava tudo para testar daqui a alguns meses.",
+    "peso_manual: deixe null para usar o peso_base. Se preencher (ex.: 0.40), o fator fica com exatamente 40% do bloco e os outros dividem o resto. Escreva o motivo em motivo_manual: aparece no relatorio.",
+    "Para tirar um fator, apague a linha dele (cuidado com a virgula). Para pesar mais, aumente o peso_base: os pesos de cada bloco sao renormalizados para somar 100%.",
+    "Os pesos dos PAISES no clima nao ficam aqui: saem da participacao de cada pais na exportacao mundial (USDA PSD, ultimas 5 safras) vezes a sensibilidade da lavoura no mes (modules/regioes.py). Mudam sozinhos todo mes.",
+    "Defasagem maxima (dias corridos contra HOJE): passando disso, o fator vira n/d e sai do bloco.",
+    "Numeros com ponto decimal (0.25), nunca virgula. Sem virgula depois do ultimo item de cada bloco."
+  ],
+  "regras": {
+    "limiar_leve": 0.25,
+    "limiar_forte": 0.75,
+    "defasagem_max_dias_precos": 5,
+    "defasagem_max_dias_cot": 21,
+    "defasagem_max_dias_clima": 10,
+    "dias_noticias": 7
+  },
+  "direcao": {
+    "nome": "Direção (próximas 4 a 13 semanas)",
+    "fatores": {
+      "fluxo_contra":  {"peso_base": 1.0, "peso_manual": null, "motivo_manual": ""},
+      "cot_mm_contra": {"peso_base": 1.0, "peso_manual": null, "motivo_manual": ""},
+      "matif_premio":  {"peso_base": 1.0, "peso_manual": null, "motivo_manual": ""}
+    }
+  },
+  "pressao": {
+    "nome": "Pressão atual (clima, notícias, estoques)",
+    "fatores": {
+      "clima_exportadores":    {"peso_base": 0.40, "peso_manual": null, "motivo_manual": ""},
+      "noticias":              {"peso_base": 0.25, "peso_manual": null, "motivo_manual": ""},
+      "estoques_exportadores": {"peso_base": 0.35, "peso_manual": null, "motivo_manual": ""}
+    }
+  },
+  "clima": {
+    "peso_observado_30d": 0.5,
+    "peso_previsao_16d": 0.5,
+    "n_imagens": 6,
+    "max_imagens_por_pais": 2
+  }
+}

@@ -1,0 +1,127 @@
+# Lista curada de ~100 gestoras US para 13F monitoring.
+# CIK = Central Index Key (SEC). Edite à vontade.
+#
+# IMPORTANTE: alguns CIKs aqui podem estar desatualizados (entidades reorganizam).
+# Rode `python edgar13f.py verify` e ajuste com `python edgar13f.py remove`/`add`.
+#
+# slug: identificador único pra CLI (--manager <slug>)
+# cik:  Central Index Key, só dígitos (string no YAML)
+# name: nome de exibição
+
+managers:
+  # ===== Asset managers institucionais (size majors) =====
+  - { slug: blackrock,        cik: "1364742", name: "BlackRock Inc." }
+  - { slug: vanguard,         cik: "102909",  name: "Vanguard Group Inc." }
+  - { slug: state_street,     cik: "93751",   name: "State Street Corp." }
+  - { slug: fidelity,         cik: "315066",  name: "FMR LLC (Fidelity)" }
+  - { slug: jpmorgan,         cik: "19617",   name: "JPMorgan Chase & Co." }
+  - { slug: goldman,          cik: "886982",  name: "Goldman Sachs Group Inc." }
+  - { slug: morgan_stanley,   cik: "895421",  name: "Morgan Stanley" }
+  - { slug: bank_america,     cik: "70858",   name: "Bank of America Corp." }
+  - { slug: wells_fargo,      cik: "72971",   name: "Wells Fargo & Co." }
+  - { slug: bny_mellon,       cik: "1390777", name: "Bank of New York Mellon Corp." }
+  - { slug: northern_trust,   cik: "73124",   name: "Northern Trust Corp." }
+  - { slug: pnc,              cik: "713676",  name: "PNC Financial Services Group" }
+  - { slug: schwab,           cik: "316709",  name: "Charles Schwab Investment Mgmt" }
+  - { slug: invesco,          cik: "914208",  name: "Invesco Ltd." }
+  - { slug: franklin,         cik: "38777",   name: "Franklin Resources Inc." }
+  - { slug: t_rowe_price,     cik: "80255",   name: "T. Rowe Price Associates" }
+  - { slug: capital_world,    cik: "883703",  name: "Capital World Investors" }
+  - { slug: capital_research, cik: "1659166", name: "Capital Research Global Investors" }
+  - { slug: capital_intl,     cik: "1655936", name: "Capital International Investors" }
+  - { slug: massmutual,       cik: "35315",   name: "Massachusetts Financial Services" }
+  - { slug: dodge_cox,        cik: "200217",  name: "Dodge & Cox" }
+  - { slug: wellington,       cik: "902219",  name: "Wellington Management Group LLP" }
+  - { slug: pimco,            cik: "1418091", name: "PIMCO" }
+  - { slug: alliancebernstein,cik: "825313",  name: "AllianceBernstein L.P." }
+  - { slug: janus_henderson,  cik: "1274494", name: "Janus Henderson Group" }
+  - { slug: eaton_vance,      cik: "350797",  name: "Eaton Vance Management" }
+  - { slug: putnam,           cik: "928065",  name: "Putnam Investments" }
+  - { slug: loomis_sayles,    cik: "1413551", name: "Loomis Sayles & Co. LP" }
+  - { slug: federated_hermes, cik: "1056288", name: "Federated Hermes Inc." }
+  - { slug: cohen_steers,     cik: "1366138", name: "Cohen & Steers Inc." }
+  - { slug: clearbridge,      cik: "1366481", name: "ClearBridge Investments LLC" }
+  - { slug: wisdomtree,       cik: "880859",  name: "WisdomTree Investments" }
+  - { slug: gmo,              cik: "808498",  name: "Grantham Mayo Van Otterloo (GMO)" }
+
+  # ===== Conglomerado =====
+  - { slug: berkshire,        cik: "1067983", name: "Berkshire Hathaway Inc." }
+  - { slug: markel,           cik: "62709",   name: "Markel Corp." }
+
+  # ===== Quant / multi-strategy =====
+  - { slug: renaissance,      cik: "1037389", name: "Renaissance Technologies LLC" }
+  - { slug: bridgewater,      cik: "1350694", name: "Bridgewater Associates LP" }
+  - { slug: citadel,          cik: "1423053", name: "Citadel Advisors LLC" }
+  - { slug: two_sigma,        cik: "1179392", name: "Two Sigma Investments LP" }
+  - { slug: two_sigma_adv,    cik: "1374310", name: "Two Sigma Advisers LP" }
+  - { slug: de_shaw,          cik: "1009207", name: "D. E. Shaw & Co. Inc." }
+  - { slug: millennium,       cik: "1273087", name: "Millennium Management LLC" }
+  - { slug: aqr,              cik: "1167557", name: "AQR Capital Management LLC" }
+  - { slug: point72,          cik: "1603466", name: "Point72 Asset Management LP" }
+  - { slug: balyasny,         cik: "1101549", name: "Balyasny Asset Management LP" }
+  - { slug: exoduspoint,      cik: "1734508", name: "ExodusPoint Capital Management LP" }
+  - { slug: schonfeld,        cik: "1721311", name: "Schonfeld Strategic Advisors" }
+  - { slug: marshall_wace,    cik: "1614374", name: "Marshall Wace LLP" }
+  - { slug: squarepoint,      cik: "1639962", name: "Squarepoint Ops LLC" }
+  - { slug: hudson_bay,       cik: "1331520", name: "Hudson Bay Capital Management" }
+  - { slug: brevan_howard,    cik: "1582995", name: "Brevan Howard Asset Management" }
+  - { slug: acadian,          cik: "845558",  name: "Acadian Asset Management LLC" }
+  - { slug: arrowstreet,      cik: "1101012", name: "Arrowstreet Capital LP" }
+  - { slug: voloridge,        cik: "1605017", name: "Voloridge Investment Management" }
+
+  # ===== Long-only / fundamental hedge funds =====
+  - { slug: tiger_global,     cik: "1167483", name: "Tiger Global Management LLC" }
+  - { slug: coatue,           cik: "1135730", name: "Coatue Management LLC" }
+  - { slug: lone_pine,        cik: "1061768", name: "Lone Pine Capital LLC" }
+  - { slug: viking_global,    cik: "1103804", name: "Viking Global Investors LP" }
+  - { slug: whale_rock,       cik: "1559198", name: "Whale Rock Capital Management" }
+  - { slug: light_street,     cik: "1591537", name: "Light Street Capital Management" }
+  - { slug: holocene,         cik: "1657866", name: "Holocene Advisors LP" }
+  - { slug: glenview,         cik: "1191193", name: "Glenview Capital Management" }
+  - { slug: greenlight,       cik: "1098056", name: "Greenlight Capital Inc." }
+  - { slug: third_point,      cik: "1040273", name: "Third Point LLC" }
+  - { slug: pershing_square,  cik: "1336528", name: "Pershing Square Capital Management" }
+  - { slug: baupost,          cik: "1061165", name: "Baupost Group LLC" }
+  - { slug: appaloosa,        cik: "1656456", name: "Appaloosa LP" }
+  - { slug: soros,            cik: "1029160", name: "Soros Fund Management LLC" }
+  - { slug: tudor,            cik: "935655",  name: "Tudor Investment Corp." }
+  - { slug: moore_capital,    cik: "1149565", name: "Moore Capital Management LP" }
+  - { slug: caxton,           cik: "803859",  name: "Caxton Associates LP" }
+
+  # ===== Activist =====
+  - { slug: elliott,          cik: "1791786", name: "Elliott Investment Management LP" }
+  - { slug: trian,            cik: "1345471", name: "Trian Fund Management LP" }
+  - { slug: starboard,        cik: "1517137", name: "Starboard Value LP" }
+  - { slug: valueact,         cik: "1418814", name: "ValueAct Capital Management LP" }
+  - { slug: jana,             cik: "1159159", name: "JANA Partners LLC" }
+  - { slug: icahn,            cik: "921669",  name: "Icahn Capital LP" }
+  - { slug: sachem_head,      cik: "1559392", name: "Sachem Head Capital Management" }
+  - { slug: engaged,          cik: "1551727", name: "Engaged Capital LLC" }
+
+  # ===== Value / classic =====
+  - { slug: gamco,            cik: "7332",    name: "GAMCO Investors Inc." }
+  - { slug: davis,            cik: "1129982", name: "Davis Selected Advisers LP" }
+  - { slug: tweedy_browne,    cik: "313879",  name: "Tweedy Browne Co. LLC" }
+  - { slug: southeastern,     cik: "807249",  name: "Southeastern Asset Management" }
+  - { slug: yacktman,         cik: "924537",  name: "Yacktman Asset Management LP" }
+  - { slug: fpa,              cik: "909661",  name: "First Pacific Advisors LLC" }
+  - { slug: polen,            cik: "1395611", name: "Polen Capital Management LLC" }
+  - { slug: akre,             cik: "1387399", name: "Akre Capital Management LLC" }
+  - { slug: ariel,            cik: "1136893", name: "Ariel Investments LLC" }
+  - { slug: brown_advisory,   cik: "1429722", name: "Brown Advisory LLC" }
+  - { slug: wedgewood,        cik: "1389726", name: "Wedgewood Partners Inc." }
+  - { slug: ruane_cunniff,    cik: "95057",   name: "Ruane Cunniff & Goldfarb LP" }
+  - { slug: himalaya,         cik: "1709323", name: "Himalaya Capital Management LLC (Li Lu)" }
+  - { slug: duquesne,         cik: "1536411", name: "Duquesne Family Office LLC (Druckenmiller)" }
+
+  # ===== Pension / sovereign / insurance que filam 13F =====
+  - { slug: calpers,          cik: "919079",  name: "California Public Employees (CalPERS)" }
+  - { slug: calstrs,          cik: "1085521", name: "California State Teachers (CalSTRS)" }
+  - { slug: norges_bank,      cik: "1141812", name: "Norges Bank (Norway)" }
+  - { slug: gic_singapore,    cik: "1115128", name: "GIC Private Limited (Singapore)" }
+  - { slug: ontario_teachers, cik: "937857",  name: "Ontario Teachers' Pension Plan" }
+  - { slug: nyscrf,           cik: "1029160", name: "New York State Common Retirement Fund" }
+  - { slug: travelers,        cik: "86312",   name: "Travelers Companies Inc." }
+  - { slug: prudential,       cik: "1137774", name: "Prudential Financial Inc." }
+  - { slug: metlife,          cik: "1099219", name: "MetLife Inc." }
+  - { slug: allstate,         cik: "899051",  name: "Allstate Corp." }
