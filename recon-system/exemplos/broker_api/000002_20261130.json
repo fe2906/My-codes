@@ -1,0 +1,32 @@
+{
+  "conta": "000002",
+  "data_referencia": "2026-11-30",
+  "fonte": "SINTETICO",
+  "custodia": [
+    {
+      "symbol": "MOLA3",
+      "isin": "BRMOLAACNOR8",
+      "qtd_d0": 40000
+    },
+    {
+      "symbol": "NIMB3",
+      "isin": "BRNIMBACNOR4",
+      "qtd_d0": 90000
+    },
+    {
+      "symbol": "ORCA4",
+      "isin": "BRORCAACNPR3",
+      "qtd_d0": 55000
+    }
+  ],
+  "aluguel": [
+    {
+      "symbol": "PUMA3",
+      "isin": "BRPUMAACNOR6",
+      "tomado_abertura": 20000.0,
+      "tomado_novos": 0.0,
+      "doado_abertura": 0.0,
+      "doado_novos": 0
+    }
+  ]
+}

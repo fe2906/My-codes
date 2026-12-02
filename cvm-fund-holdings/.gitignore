@@ -1,0 +1,8 @@
+# downloads da CVM, cache de preços e arquivos intermediários
+data/
+# relatório, tabelas e log gerados
+saida/
+config/*.local.yaml
+
+# exemplo SINTÉTICO versionado (o .gitignore da raiz ignora *.csv)
+!exemplos/precos_sinteticos.csv

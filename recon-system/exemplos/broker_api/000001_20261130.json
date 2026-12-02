@@ -1,0 +1,75 @@
+{
+  "conta": "000001",
+  "data_referencia": "2026-11-30",
+  "fonte": "SINTETICO",
+  "custodia": [
+    {
+      "symbol": "ACME3",
+      "isin": "BRACMEACNOR8",
+      "qtd_d0": 120000
+    },
+    {
+      "symbol": "BOLT4",
+      "isin": "BRBOLTACNPR8",
+      "qtd_d0": 85000
+    },
+    {
+      "symbol": "DUNA3",
+      "isin": "BRDUNAACNOR0",
+      "qtd_d0": 60000
+    },
+    {
+      "symbol": "ECOS3",
+      "isin": "BRECOSACNOR6",
+      "qtd_d0": 30000
+    },
+    {
+      "symbol": "GRVA3",
+      "isin": "BRGIROACNOR0",
+      "qtd_d0": 50000
+    },
+    {
+      "symbol": "HIDR3",
+      "isin": "BRHIDRACNOR1",
+      "qtd_d0": 200000
+    },
+    {
+      "symbol": "IGUA3",
+      "isin": "BRIGUAACNOR3",
+      "qtd_d0": 75000
+    },
+    {
+      "symbol": "JADE3",
+      "isin": "BRJADEACNOR2",
+      "qtd_d0": 10000
+    },
+    {
+      "symbol": "VENT3",
+      "isin": "BRVENTACNOR6",
+      "qtd_d0": 0
+    },
+    {
+      "symbol": "KAPA3",
+      "isin": "BRKAPAACNOR2",
+      "qtd_d0": 3000
+    }
+  ],
+  "aluguel": [
+    {
+      "symbol": "CAFE3",
+      "isin": "BRCAFEACNOR2",
+      "tomado_abertura": 35000,
+      "tomado_novos": 5000,
+      "doado_abertura": 0.0,
+      "doado_novos": 0
+    },
+    {
+      "symbol": "JADE3",
+      "isin": "BRJADEACNOR2",
+      "tomado_abertura": 0.0,
+      "tomado_novos": 0.0,
+      "doado_abertura": 4000,
+      "doado_novos": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# config local (a versionada é config/config.example.yaml)
+config/config.yaml
+config/*.local.yaml
+
+# gerados em tempo de execução
+data/
+logs/
+
+# o .gitignore da raiz ignora *.csv: os exemplos SINTÉTICOS entram mesmo assim
+!exemplos/**/*.csv

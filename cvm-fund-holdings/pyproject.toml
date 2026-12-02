@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvm-fund-holdings"
+version = "1.0.0"
+description = "Estimação da carteira atual de fundos de ações brasileiros a partir dos dados abertos da CVM"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.1",
+    "numpy",
+    "scipy",
+    "pyarrow",
+    "pyyaml",
+    "requests",
+]
+
+[project.optional-dependencies]
+yahoo = ["yfinance>=0.2.40"]
+dev = ["pytest"]
+
+[project.scripts]
+cvm-holdings = "cvm_holdings.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cvm_holdings = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 120

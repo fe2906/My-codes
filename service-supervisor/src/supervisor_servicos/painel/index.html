@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel dos Serviços</title>
+<script>/* tema antes de pintar (evita piscar o escuro para quem escolheu o claro); o script principal confere de novo */
+try { var q = new URLSearchParams(location.search).get('tema'), m = { escuro: 'dark', claro: 'light', auto: 'auto' };
+  var t = m[q] || localStorage.getItem('painel-tema-v2');
+  if (t === 'dark' || t === 'light' || t === 'auto') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* sem armazenamento */ }</script>
+<link rel="icon" id="fav" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%2322d3ee'/%3E%3C/svg%3E">
+<style>
+/* =====================================================================================================================
+   Painel dos Serviços (service-supervisor). Visual escuro em azul-marinho, ciano e violeta, com barra lateral,
+   diagrama de fluxo com pontos correndo e números que sobem contando. Regras: só leitura; nada externo (a CSP do
+   servidor bloqueia fonte, script e imagem de fora, então tudo aqui é CSS/SVG/JS à mão); DOM montado com
+   textContent; estado sempre com ícone + texto; dado velho nunca parece atual (sem conexão, os pontos do mapa param).
+   ===================================================================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #070d1a; --bg-2: #0a1222; --panel: #0d1628; --panel-2: #101b31; --panel-3: #16233f;
+  --line: #1c2b47; --line-2: #2a3d63; --grade: rgba(42, 64, 102, 0.30);
+  --text: #dbe6f5; --text-2: #a9b8d0; --muted: #7f93b2; --faint: #6f82a6;
+  --cyan: #22d3ee; --violet: #a78bfa; --amber: #fbbf24;
+  --s1: #06a3c4; --s2: #9171f8;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b; --neutral: #64748b;
+  --nodata: #15213b; --good-cel: color-mix(in srgb, #0ca30c 58%, #0d1628);
+  --good-bg: rgba(12, 163, 12, 0.16); --warning-bg: rgba(250, 178, 25, 0.13); --serious-bg: rgba(236, 131, 90, 0.15);
+  --critical-bg: rgba(208, 59, 59, 0.20); --neutral-bg: rgba(100, 116, 139, 0.20);
+  --no-fonte: #94a3b8; --no-bot: #22d3ee; --no-hub: #a78bfa;
+  --fill-fonte: rgba(30, 41, 59, 0.55); --fill-bot: rgba(8, 51, 68, 0.45); --fill-hub: rgba(46, 16, 101, 0.40);
+  --fluxo-dado: rgba(34, 211, 238, 0.45); --fluxo-msg: rgba(167, 139, 250, 0.65);
+  --aurora-1: rgba(34, 211, 238, 0.10); --aurora-2: rgba(167, 139, 250, 0.12); --aurora-3: rgba(52, 211, 153, 0.05);
+  --sombra: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 34px rgba(0, 0, 0, 0.30);
+  --vidro: rgba(9, 16, 31, 0.80);
+  --brilho: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0) 45%);
+  /* peças que mudam com o tema: como variável, o tema "Automático" (bloco @media abaixo) herda tudo de uma vez */
+  --grad-titulo: linear-gradient(90deg, #dbe6f5 0%, #bdf2ff 48%, #a78bfa 100%);
+  --tag-bg: rgba(167, 139, 250, 0.12); --tag-borda: rgba(167, 139, 250, 0.26);
+  --logo-bg: radial-gradient(circle at 30% 25%, rgba(34, 211, 238, 0.38), transparent 62%), linear-gradient(135deg, #0d2a45, #1e1a4a);
+  --logo-borda: rgba(34, 211, 238, 0.38); --logo-sombra: 0 0 24px rgba(34, 211, 238, 0.18);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5fa; --bg-2: #edf0f7; --panel: #ffffff; --panel-2: #f7f9fc; --panel-3: #edf1f7;
+  --line: #e1e6ef; --line-2: #cdd5e2; --grade: rgba(120, 140, 175, 0.17);
+  --text: #172033; --text-2: #3b4860; --muted: #64718a; --faint: #64718a;
+  --cyan: #0891b2; --violet: #7c3aed; --amber: #b45309;
+  --s1: #0891b2; --s2: #7c3aed;
+  --neutral: #8a94a6; --nodata: #e5e9f1; --good-cel: color-mix(in srgb, #0ca30c 55%, #ffffff);
+  --good-bg: rgba(12, 163, 12, 0.10); --warning-bg: rgba(250, 178, 25, 0.18); --serious-bg: rgba(236, 131, 90, 0.16);
+  --critical-bg: rgba(208, 59, 59, 0.10); --neutral-bg: rgba(138, 148, 166, 0.16);
+  --no-fonte: #64748b; --no-bot: #0891b2; --no-hub: #7c3aed;
+  --fill-fonte: rgba(100, 116, 139, 0.07); --fill-bot: rgba(8, 145, 178, 0.07); --fill-hub: rgba(124, 58, 237, 0.07);
+  --fluxo-dado: rgba(8, 145, 178, 0.42); --fluxo-msg: rgba(124, 58, 237, 0.50);
+  --aurora-1: rgba(8, 145, 178, 0.08); --aurora-2: rgba(124, 58, 237, 0.07); --aurora-3: rgba(12, 163, 12, 0.03);
+  --sombra: 0 1px 2px rgba(23, 32, 51, 0.05), 0 10px 28px rgba(23, 32, 51, 0.06);
+  --vidro: rgba(255, 255, 255, 0.82);
+  --brilho: none;
+  --grad-titulo: linear-gradient(90deg, #172033 0%, #0e7490 55%, #6d28d9 100%);
+  --tag-bg: rgba(124, 58, 237, 0.07); --tag-borda: rgba(124, 58, 237, 0.22);
+  --logo-bg: linear-gradient(135deg, #0891b2, #7c3aed); --logo-borda: transparent; --logo-sombra: 0 6px 18px rgba(8, 145, 178, 0.25);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    color-scheme: light;
+    --bg: #f3f5fa; --bg-2: #edf0f7; --panel: #ffffff; --panel-2: #f7f9fc; --panel-3: #edf1f7;
+    --line: #e1e6ef; --line-2: #cdd5e2; --grade: rgba(120, 140, 175, 0.17);
+    --text: #172033; --text-2: #3b4860; --muted: #64718a; --faint: #64718a;
+    --cyan: #0891b2; --violet: #7c3aed; --amber: #b45309;
+    --s1: #0891b2; --s2: #7c3aed;
+    --neutral: #8a94a6; --nodata: #e5e9f1; --good-cel: color-mix(in srgb, #0ca30c 55%, #ffffff);
+    --good-bg: rgba(12, 163, 12, 0.10); --warning-bg: rgba(250, 178, 25, 0.18); --serious-bg: rgba(236, 131, 90, 0.16);
+    --critical-bg: rgba(208, 59, 59, 0.10); --neutral-bg: rgba(138, 148, 166, 0.16);
+    --no-fonte: #64748b; --no-bot: #0891b2; --no-hub: #7c3aed;
+    --fill-fonte: rgba(100, 116, 139, 0.07); --fill-bot: rgba(8, 145, 178, 0.07); --fill-hub: rgba(124, 58, 237, 0.07);
+    --fluxo-dado: rgba(8, 145, 178, 0.42); --fluxo-msg: rgba(124, 58, 237, 0.50);
+    --aurora-1: rgba(8, 145, 178, 0.08); --aurora-2: rgba(124, 58, 237, 0.07); --aurora-3: rgba(12, 163, 12, 0.03);
+    --sombra: 0 1px 2px rgba(23, 32, 51, 0.05), 0 10px 28px rgba(23, 32, 51, 0.06);
+    --vidro: rgba(255, 255, 255, 0.82);
+    --brilho: none;
+    --grad-titulo: linear-gradient(90deg, #172033 0%, #0e7490 55%, #6d28d9 100%);
+    --tag-bg: rgba(124, 58, 237, 0.07); --tag-borda: rgba(124, 58, 237, 0.22);
+    --logo-bg: linear-gradient(135deg, #0891b2, #7c3aed); --logo-borda: transparent; --logo-sombra: 0 6px 18px rgba(8, 145, 178, 0.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 18px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); overflow-x: hidden; }
+h1, h2, h3, h4, p { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.mono { font-family: var(--mono); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.ink2 { color: var(--text-2); }
+
+/* ---------- fundo: brilho lento (só transform: barato para a GPU) ---------- */
+.aurora { position: fixed; inset: -25vmax; z-index: 0; pointer-events: none; will-change: transform;
+  background:
+    radial-gradient(38vmax 28vmax at 18% 12%, var(--aurora-1), transparent 62%),
+    radial-gradient(42vmax 32vmax at 86% 4%, var(--aurora-2), transparent 62%),
+    radial-gradient(48vmax 36vmax at 62% 96%, var(--aurora-3), transparent 62%); }
+@media (prefers-reduced-motion: no-preference) { .aurora { animation: aurora 70s ease-in-out infinite alternate; } }
+@keyframes aurora { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(-4vmax, 3vmax, 0) rotate(7deg); } }
+body.pausado *, body.pausado *::before, body.pausado *::after { animation-play-state: paused !important; }
+
+/* ---------- casca: barra lateral + conteúdo ---------- */
+.shell { position: relative; z-index: 1; display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+.lateral { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 20px 16px 18px;
+  border-right: 1px solid var(--line); background: var(--vidro); overflow-y: auto; }
+.conteudo { width: 100%; max-width: 1480px; margin: 0 auto; padding: 26px 34px 48px; min-width: 0; }
+
+.marca { display: flex; gap: 11px; align-items: center; padding: 2px 4px; }
+.logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none;
+  background: var(--logo-bg); border: 1px solid var(--logo-borda); box-shadow: var(--logo-sombra); }
+.logo svg { width: 26px; height: 26px; overflow: visible; }
+.logo path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.logo .base { stroke: rgba(230, 251, 255, 0.28); stroke-width: 1.6; }
+.logo .corre { stroke: #f0fdff; stroke-width: 1.9; stroke-dasharray: 34 66; filter: drop-shadow(0 0 2px rgba(240, 253, 255, 0.9)); }
+@media (prefers-reduced-motion: no-preference) { .logo .corre { animation: ecg 2.6s linear infinite; } }
+@keyframes ecg { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.marca h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.marca p { font-size: 11.5px; color: var(--muted); }
+
+.geral { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--brilho), var(--panel); }
+.orb { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; position: relative; color: var(--cor, var(--neutral)); }
+.orb .ic { width: 26px; height: 26px; }
+.orb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .orb::after { animation: onda 2.8s ease-out infinite; } }
+@keyframes onda { 0% { transform: scale(0.85); opacity: 0.55; } 100% { transform: scale(1.45); opacity: 0; } }
+.geral b { font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geral span { font-size: 12px; color: var(--muted); }
+body.offline .orb::after { animation: none; }       /* sem conexão: nada pulsando como se estivesse vivo */
+body.offline .nav .q { opacity: 0.45; }              /* contagens do menu = último dado conhecido */
+
+.nav { display: grid; gap: 2px; }
+.nav-tit { font: 600 10.5px/1 var(--mono); letter-spacing: 0.15em; color: var(--faint); text-transform: uppercase; padding: 6px 10px 8px; }
+.nav a { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 7px 10px;
+  border-radius: 8px; color: var(--text-2); text-decoration: none; font-size: 13px; transition: background 0.15s, color 0.15s; }
+.nav a:hover { background: var(--panel-2); color: var(--text); }
+.nav a.ativo { background: var(--panel-3); color: var(--text); }
+.nav a.ativo::before { content: ""; position: absolute; left: -16px; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(var(--cyan), var(--violet)); }
+.nav a .gl { width: 16px; height: 16px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav a.ativo .gl { color: var(--cyan); }
+.nav .q { display: inline-flex; align-items: center; gap: 6px; font: 11px/1 var(--mono); color: var(--muted); }
+.nav .q .ic { width: 12px; height: 12px; vertical-align: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+.lateral-rod { margin-top: auto; display: grid; gap: 10px; padding: 0 4px; }
+.live { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+.dot-live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--good); box-shadow: 0 0 0 0 rgba(12, 163, 12, 0.5); }
+@media (prefers-reduced-motion: no-preference) { .dot-live { animation: pulso 2.4s infinite; } }
+body.offline .dot-live { background: var(--critical); animation: none; }
+@keyframes pulso { 0% { box-shadow: 0 0 0 0 rgba(12, 163, 12, 0.45); } 70% { box-shadow: 0 0 0 7px rgba(12, 163, 12, 0); } 100% { box-shadow: 0 0 0 0 rgba(12, 163, 12, 0); } }
+.btn-tema { display: inline-flex; align-items: center; gap: 7px; justify-self: start; border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+  padding: 5px 10px; cursor: pointer; font-size: 12px; color: var(--text-2); }
+.btn-tema:hover { border-color: var(--line-2); color: var(--text); }
+.btn-tema svg { width: 14px; height: 14px; }
+.so-leitura { font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+
+/* ---------- cabeçalho ---------- */
+.olho { font: 600 11px/1.3 var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+.cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end; margin-bottom: 22px; }
+.cab h2 { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 31px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.cab h2 .ic { width: 28px; height: 28px; }
+.grad { background: var(--grad-titulo); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.frase { margin-top: 6px; color: var(--text-2); max-width: 75ch; }
+.problemas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.problemas li { display: flex; gap: 8px; align-items: flex-start; }
+.problemas li .ic { margin-top: 2px; }
+.relogio { text-align: right; }
+.relogio .hora { font: 600 30px/1 var(--mono); letter-spacing: 0.02em; }
+.relogio .hora small { font-size: 16px; color: var(--muted); }
+.relogio .data { margin-top: 7px; font-size: 12px; color: var(--muted); }
+
+/* ---------- cartões ---------- */
+.cartao { position: relative; background: var(--brilho), var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--sombra); }
+.callout { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; padding: 10px 14px; font-size: 12.5px; color: var(--text-2);
+  border: 1px solid var(--line); border-left: 3px solid var(--neutral); border-radius: 10px; background: var(--panel-2); }
+.callout .ic { margin-top: 1px; }
+.callout.c-aviso { border-left-color: var(--warning); background: linear-gradient(90deg, var(--warning-bg), transparent 75%), var(--panel-2); }
+.callout.c-grave { border-left-color: var(--serious); background: linear-gradient(90deg, var(--serious-bg), transparent 75%), var(--panel-2); }
+.callout.c-critico { border-left-color: var(--critical); background: linear-gradient(90deg, var(--critical-bg), transparent 75%), var(--panel-2); }
+.callout.c-info { border-left-color: var(--cyan); }
+.aviso-conexao { display: none; position: sticky; top: 10px; z-index: 6; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }   /* fica à vista ao rolar */
+body.offline .aviso-conexao { display: flex; }
+body.offline .conteudo > :not(.aviso-conexao) { opacity: 0.55; transition: opacity 0.3s; }
+
+/* ---------- ícones e selos (cor nunca sozinha: sempre ícone + texto) ---------- */
+.ic { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: -3px; }
+.ic-sm { width: 14px; height: 14px; }
+.n-ok { color: var(--good); }
+.n-aviso { color: var(--warning); }
+.n-grave { color: var(--serious); }
+.n-critico { color: var(--critical); }
+.n-parado, .n-desconhecido, .n-info { color: var(--neutral); }
+.n-nota { color: var(--cyan); }
+.ic .tinta { stroke: var(--bg); fill: none; } .ic .tinta-p { fill: var(--bg); }
+.pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px 3px 7px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.pill span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pill.n-ok { background: var(--good-bg); border-color: rgba(12, 163, 12, 0.28); }
+.pill.n-aviso { background: var(--warning-bg); border-color: rgba(250, 178, 25, 0.30); }
+.pill.n-grave { background: var(--serious-bg); border-color: rgba(236, 131, 90, 0.32); }
+.pill.n-critico { background: var(--critical-bg); border-color: rgba(208, 59, 59, 0.38); }
+.pill.n-parado, .pill.n-desconhecido, .pill.n-info { background: var(--neutral-bg); border-color: rgba(100, 116, 139, 0.30); }
+.tag { display: inline-block; padding: 0 7px; border-radius: 6px; font: 600 11px/1.6 var(--mono); color: var(--violet);
+  background: var(--tag-bg); border: 1px solid var(--tag-borda); white-space: nowrap; }
+
+/* ---------- números do momento ---------- */
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.kpi { min-width: 0; padding: 15px 16px 15px; overflow: hidden; }
+.kpi::after { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.55; }
+.kpi-rot { font: 600 10.5px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-linha { display: flex; align-items: center; gap: 12px; margin-top: 11px; min-width: 0; }
+.kpi-v { font-size: 31px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.kpi-v small { font-size: 16px; font-weight: 500; color: var(--muted); }
+.kpi-sub { margin-top: 10px; font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.med { width: 52px; height: 52px; flex: none; }
+.med circle { fill: none; stroke-width: 5; }
+.med .trilho { stroke: var(--line-2); }
+.med .arco { stroke: var(--cor, var(--cyan)); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 4px var(--cor, var(--cyan))); }
+.med .arco.anima { transition: stroke-dashoffset 1.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.mini { display: grid; gap: 6px; margin-top: 11px; }
+.mini-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; font-size: 11.5px; color: var(--text-2); }
+.mini-l span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-l b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.trilho-h { grid-column: 1 / -1; height: 4px; border-radius: 3px; background: var(--panel-3); overflow: hidden; }
+.trilho-h i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.anima-w { transition: width 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.split { display: flex; gap: 2px; height: 7px; margin-top: 11px; }
+.split i { display: block; height: 100%; border-radius: 4px; min-width: 3px; }
+.leg-mini { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 11.5px; color: var(--text-2); }
+.leg-mini i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+.infra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
+  font-size: 12.5px; color: var(--text-2); transition: border-color 0.3s, box-shadow 0.3s; }
+.chip b { color: var(--text); font-weight: 600; }
+.chip.destaque, .bot.destaque, .item.destaque { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 0 30px rgba(34, 211, 238, 0.22); }
+
+/* ---------- blocos ---------- */
+.bloco { margin-top: 36px; scroll-margin-top: 18px; }
+.bloco-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.bloco-cab h3 { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.bloco-cab h3 .q { font: 500 12px/1 var(--mono); color: var(--muted); }
+.bloco-cab .lado { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px; color: var(--muted); }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--muted); }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- mapa do sistema (diagrama de fluxo) ---------- */
+.mapa-card { padding: 6px; overflow-x: auto; }
+.mapa-card > svg { display: block; width: 100%; min-width: 980px; height: auto; font-family: var(--ui); }   /* só o mapa: os ícones de dentro têm tamanho próprio */
+.mp-grade-l { fill: none; stroke: var(--grade); stroke-width: 0.6; }
+.mp-col { font: 600 9.5px var(--mono); letter-spacing: 0.17em; fill: var(--muted); }
+.mp-bg { fill: var(--panel); }
+.mp-fill { stroke-width: 1.3; transition: stroke 0.3s; }
+.t-fonte .mp-fill { fill: var(--fill-fonte); stroke: var(--no-fonte); }
+.t-bot .mp-fill { fill: var(--fill-bot); stroke: var(--no-bot); }
+.t-hub .mp-fill, .t-destino .mp-fill { fill: var(--fill-hub); stroke: var(--no-hub); }
+.mp-no.n-aviso .mp-fill { stroke: var(--warning); }
+.mp-no.n-grave .mp-fill { stroke: var(--serious); }
+.mp-no.n-critico .mp-fill { stroke: var(--critical); }
+.mp-no.n-parado .mp-fill, .mp-no.n-desconhecido .mp-fill { stroke: var(--neutral); stroke-dasharray: 3 3; }
+@media (prefers-reduced-motion: no-preference) { .mp-no.n-critico .mp-fill, .mp-no.n-grave .mp-fill { animation: alarme 1.6s ease-in-out infinite; } }
+@keyframes alarme { 50% { stroke-opacity: 0.3; } }
+.mp-t { fill: var(--text); font-size: 12px; font-weight: 650; }
+.mp-s { fill: var(--text-2); font-size: 10px; }
+.mp-m { fill: var(--muted); font: 9.5px var(--mono); }
+.mp-no { cursor: pointer; outline: none; }
+.mp-no:hover .mp-fill { stroke-width: 2.2; }
+.mp-no:focus-visible .mp-fill { stroke: var(--cyan); stroke-width: 2.8; }   /* foco de teclado visível (o estado segue no ícone e no texto) */
+.mp-ping { fill: none; stroke: var(--cyan); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.mp-no.ping .mp-ping { animation: ping 1.3s ease-out; }
+@keyframes ping { 0% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1, 1.4); } }
+.mp-in { transition: opacity 0.25s; }
+.mp-aresta { fill: none; stroke: var(--line-2); stroke-width: 1.2; transition: opacity 0.25s, stroke 0.3s; }
+.mp-aresta.e-base { stroke-opacity: 0.55; }
+.mp-aresta.e-dado.s-viva { stroke: var(--fluxo-dado); }
+.mp-aresta.e-entrega.s-viva, .mp-aresta.e-saida.s-viva { stroke: var(--fluxo-msg); stroke-width: 1.7; }
+.mp-aresta.s-ociosa { stroke-opacity: 0.35; }
+.mp-aresta.s-nd { stroke-opacity: 0.4; stroke-dasharray: 1 4; stroke-linecap: round; }   /* envios sem leitura: não afirma nada */
+#mapa.velho { opacity: 0.45; }
+.mp-aresta.s-quebrada { stroke: var(--critical); stroke-dasharray: 4 4; stroke-opacity: 0.9; }
+.mp-aresta.s-quebrada.sev-aviso { stroke: var(--warning); }
+.mp-ponto .halo { fill: var(--cyan); opacity: 0.2; }
+.mp-ponto .nucleo { fill: var(--cyan); }
+.mp-ponto.msg .halo, .mp-ponto.msg .nucleo { fill: var(--violet); }
+#mapa.foco .mp-aresta:not(.hl) { opacity: 0.08; }
+#mapa.foco .mp-no:not(.hl) .mp-in { opacity: 0.32; }
+#mapa.foco .mp-ponto:not(.hl) { visibility: hidden; }
+.entrada .mp-in { animation: surgir 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+.mp-leg { display: inline-flex; align-items: center; gap: 6px; }
+.mp-leg svg { width: 26px; height: 10px; overflow: visible; }
+
+/* ---------- saúde 24 h (matriz) ---------- */
+.matriz { padding: 16px 18px 14px; }
+.mx-topo { display: flex; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12.5px; color: var(--text-2); }
+.mx-topo b { color: var(--text); }
+.mx-l, .mx-eixo { display: grid; grid-template-columns: 220px minmax(0, 1fr) 92px; gap: 14px; align-items: center; }
+.mx-l { padding: 4px 0; }
+.mx-nome { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 0; border: 0; background: none; cursor: pointer; font-size: 12.5px; color: var(--text); text-align: left; }
+.mx-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-nome:hover span { color: var(--cyan); }
+.mx-cels { display: grid; grid-template-columns: repeat(var(--n, 48), minmax(0, 1fr)); gap: 3px; height: 18px; border-radius: 4px; outline-offset: 3px; }
+.mx-c { position: relative; border-radius: 3px; background: var(--nodata); }
+.mx-c:hover { filter: brightness(1.3); }
+.mx-c.c-g { background: var(--good-cel); }
+.mx-c.c-y { background: var(--warning); }
+.mx-c.c-o { background: var(--serious); }
+.mx-c.c-r { background: var(--critical); }
+.mx-c.c-s { background: var(--neutral); }
+.mx-c.rein::after { content: ""; position: absolute; left: 50%; top: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.mx-up { text-align: right; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mx-up small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.mx-eixo { margin-top: 6px; font: 10.5px var(--mono); color: var(--muted); }
+.mx-eixo .marcas { display: flex; justify-content: space-between; }
+.entrada .mx-c { animation: celula 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 9ms + var(--l, 0) * 35ms + 250ms); }
+@keyframes celula { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
+
+/* ---------- bots ---------- */
+.bots { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+.bot { display: grid; gap: 12px; padding: 16px 18px 14px; overflow: hidden; scroll-margin-top: 18px; transition: border-color 0.3s, box-shadow 0.4s; }
+.bot::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--cor, var(--neutral)); box-shadow: 0 0 14px var(--cor, transparent); }
+.bot-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.bot h4 { font-size: 15px; font-weight: 650; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bot .id { font: 11.5px var(--mono); color: var(--muted); }
+.bot .resumo { font-size: 13px; color: var(--text-2); }
+.anel { width: 46px; height: 46px; flex: none; }
+.anel circle { fill: none; stroke-width: 3.5; }
+.anel .trilho { stroke: var(--line-2); }
+.anel .arco { stroke: var(--cyan); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1s linear, stroke 0.4s; }
+.anel text { font: 600 10px var(--mono); fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.fatos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.fatos div { min-width: 0; }
+.fatos dt { font: 600 9.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fatos dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bot-rod { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.bot-rod .linha { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px; min-width: 0; }
+.bot-rod .k { color: var(--muted); white-space: nowrap; }
+.bot-rod .v { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.periodos summary { cursor: pointer; font-size: 12.5px; color: var(--text-2); }
+details.periodos ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
+
+/* ---------- listas (tarefas, canais) ---------- */
+.duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.sub-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 2px 10px; }
+.sub-cab h4 { font-size: 14px; font-weight: 650; display: flex; align-items: baseline; gap: 8px; }
+.sub-cab h4 .q { font: 500 11.5px var(--mono); color: var(--muted); }
+.sub-cab .lado { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lista { padding: 4px 0; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item-tit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.item-sub { margin-top: 3px; font-size: 12.5px; color: var(--text-2); }
+.item-lado { text-align: right; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.item-lado .k { color: var(--muted); }
+.vazio { display: grid; gap: 6px; justify-items: start; padding: 22px 18px; }
+.vazio h4 { font-size: 14px; font-weight: 600; }
+.vazio p { font-size: 13px; color: var(--text-2); }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 18px 7px; border-bottom: 1px solid var(--line); text-align: left; font: 600 10px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 13px; vertical-align: top; }
+tr:first-child td { border-top: 0; }
+.dir { text-align: right; white-space: nowrap; }
+tr.grupo td { padding: 12px 18px 4px; font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.rolavel { overflow-x: auto; }
+
+/* ---------- consumo de API ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button { padding: 4px 12px; border: 0; background: transparent; color: var(--text-2); cursor: pointer; font-size: 12.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--cyan); }
+.tok-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 26px; align-items: center; padding: 16px 18px; }
+.tok-total { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
+.tok-total small { display: block; margin-top: 6px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tok-frase { font-size: 13px; color: var(--text-2); }
+.tok-frase b { color: var(--text); }
+.barras { display: grid; gap: 9px; padding: 14px 18px 16px; }
+.br-l { display: grid; grid-template-columns: minmax(170px, 300px) minmax(0, 1fr) 160px; gap: 14px; align-items: center; font-size: 12.5px; outline-offset: 3px; }
+.br-nome { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.br-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-tr { height: 10px; border-radius: 5px; background: var(--panel-3); overflow: hidden; }
+.br-tr i { display: block; height: 100%; border-radius: 5px; }
+.br-v { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rodape-tok { margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+details.tabela { margin-top: 12px; }
+details.tabela > summary { cursor: pointer; font-size: 12.5px; color: var(--text-2); margin: 0 2px 10px; }
+
+/* ---------- linha do tempo ---------- */
+.tempo { position: relative; padding: 6px 18px 12px; }
+.dia { padding: 14px 0 6px 92px; font: 600 10.5px var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+.ev { position: relative; display: grid; grid-template-columns: 52px 26px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 6px 0; font-size: 13px; }
+.ev::before { content: ""; position: absolute; left: 74px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.ev .hora { color: var(--muted); font: 12px/1.6 var(--mono); }
+.ev .marca-ev { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--panel); }
+.ev .orig { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.rodape { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+/* ---------- entrada (só na primeira montagem; as atualizações de 10 s não repetem) ---------- */
+.entrada .kpi, .entrada .chip, .entrada .bot, .entrada .agent, .entrada .ev, .entrada .item, .entrada .br-l, .entrada .cab, .entrada .geral, .entrada .nav a {
+  animation: surgir 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 60ms); }
+@keyframes surgir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- dica (tooltip) ---------- */
+#dica { position: fixed; z-index: 50; display: none; max-width: 310px; padding: 9px 11px; pointer-events: none; font-size: 12.5px; color: var(--text);
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); }
+#dica b { display: block; margin-bottom: 2px; font-size: 13px; }
+#dica div { color: var(--text-2); }
+
+/* ---------- telas menores ---------- */
+@media (max-width: 1380px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1180px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  /* menu numa linha só, embaixo da marca: itens não quebram; se não couber, rola de lado */
+  .nav { order: 3; flex: 1 1 100%; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .nav a { white-space: nowrap; grid-template-columns: 16px auto auto; gap: 7px; }
+  .nav-tit, .so-leitura { display: none; } .nav a.ativo::before { display: none; }
+  .lateral-rod { margin: 0 0 0 auto; grid-auto-flow: column; align-items: center; }
+  .duas { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .conteudo { padding: 18px 16px 36px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cab { grid-template-columns: minmax(0, 1fr); } .relogio { text-align: left; }
+  .mx-l, .mx-eixo { grid-template-columns: 110px minmax(0, 1fr) 60px; gap: 8px; }
+  .bots { grid-template-columns: minmax(0, 1fr); } .fatos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .br-l { grid-template-columns: minmax(0, 1fr); gap: 4px; } .br-v { text-align: left; }
+  .tok-topo { grid-template-columns: minmax(0, 1fr); }
+  .item { grid-template-columns: minmax(0, 1fr); } .item-lado { text-align: left; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+</style>
+</head>
+<body class="entrada">
+<div class="aurora" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="lateral">
+    <div class="marca">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 26 26"><path class="base" d="M2 14h4.2l2.4-6 4.2 11.5 2.8-8 1.6 2.5H24" pathLength="100"/><path class="corre" d="M2 14h4.2l2.4-6 4.2 11.5 2.8-8 1.6 2.5H24" pathLength="100"/></svg>
+      </div>
+      <div><h1 id="nome-painel">Painel dos Serviços</h1><p id="sub-marca">service-supervisor</p></div>
+    </div>
+    <div class="geral" id="estado-geral" style="--i:1"><div class="orb"></div><b>Carregando…</b><span>lendo as fontes</span></div>
+    <nav class="nav" id="nav" aria-label="Seções do painel"><div class="nav-tit">Navegar</div></nav>
+    <div class="lateral-rod">
+      <div class="live"><span class="dot-live" aria-hidden="true"></span><span id="atualizado">carregando…</span></div>
+      <button class="btn-tema" id="btn-tema" type="button" title="Trocar o tema (escuro / claro / automático)"></button>
+      <p class="so-leitura">Só leitura: este painel não liga, não desliga e não altera nada.</p>
+    </div>
+  </aside>
+
+  <main class="conteudo" id="topo">
+    <div class="callout c-critico aviso-conexao" role="alert">
+      <svg class="ic n-critico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <div><b>Sem resposta do serviço do painel</b> <span id="offline-desde"></span><br>Os dados abaixo podem estar velhos e o mapa parou. Para religar: <span class="mono">supervisor reiniciar supervisor-painel</span> (ou rode a demonstração de novo).</div>
+    </div>
+    <div id="erro-render" class="callout c-aviso" role="alert" hidden></div>
+
+    <header class="cab" style="--i:0">
+      <div>
+        <div class="olho" id="olho">Visão geral</div>
+        <h2 id="titulo-geral">Carregando…</h2>
+        <p class="frase" id="frase-geral">Lendo os bots, as tarefas e a infraestrutura.</p>
+        <ul class="problemas" id="problemas"></ul>
+      </div>
+      <div class="relogio" aria-hidden="true"><div class="hora" id="hora">--:--<small>:--</small></div><div class="data" id="data"></div></div>
+    </header>
+
+    <section aria-label="Números do momento">
+      <div class="kpis" id="c-kpis"></div>
+      <div class="infra" id="c-infra" aria-label="Infraestrutura"></div>
+      <div id="c-infra-nota" style="margin-top:10px"></div>
+    </section>
+
+    <section class="bloco" id="sec-mapa">
+      <div class="bloco-cab">
+        <div><div class="olho">Mapa do sistema</div><h3>De onde vem o dado e por onde sai cada mensagem</h3></div>
+        <div class="lado" id="c-mapa-leg"></div>
+      </div>
+      <div class="cartao mapa-card"><svg id="mapa" viewBox="0 0 1120 560" role="group" aria-label="Mapa do sistema: carregando"></svg></div>
+    </section>
+
+    <section class="bloco" id="sec-saude"><div id="c-saude"></div></section>
+    <section class="bloco" id="sec-bots"><div id="c-bots"></div></section>
+    <section class="bloco" id="sec-agenda"><div id="c-agenda"></div></section>
+    <section class="bloco" id="sec-uso"><div id="c-uso"></div></section>
+    <section class="bloco" id="sec-tempo"><div id="c-tempo"></div></section>
+    <footer class="rodape" id="c-rodape"></footer>
+  </main>
+</div>
+<div id="dica" role="tooltip"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MOV = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;   // sem animação se o Windows pedir
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- ícones (marcação constante; dados entram sempre por textContent) ----------
+  const ICONE = {
+    ok: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.7 8.3l2.2 2.2 4.4-4.7" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    aviso: '<path d="M8 1.3l7.2 12.9H.8z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1"/><path d="M8 5.6v4" stroke="#0b0b0b" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#0b0b0b"/>',
+    grave: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.2v4.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1.05" fill="#fff"/>',
+    critico: '<path d="M5.1 1h5.8L15 5.1v5.8L10.9 15H5.1L1 10.9V5.1z" fill="currentColor"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    parado: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M6.3 5.2v5.6M9.7 5.2v5.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    desconhecido: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.6-.8 1.3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".95" fill="#fff"/>',
+    info: '<circle cx="8" cy="8" r="4" fill="currentColor"/>',
+    // "i" dos callouts informativos; o traço usa a cor do fundo (classe), para ter contraste nos dois temas.
+    nota: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path class="tinta" d="M8 7.3v4.3" stroke-width="1.8" stroke-linecap="round"/><circle class="tinta-p" cx="8" cy="4.75" r="1.05"/>',
+  };
+  const NAV_ICONE = {
+    casa: '<path d="M2.5 7.4 8 3l5.5 4.4V13a.5.5 0 0 1-.5.5H9.6V10H6.4v3.5H3a.5.5 0 0 1-.5-.5z"/>',
+    grafo: '<circle cx="4" cy="4.2" r="1.8"/><circle cx="12.2" cy="5" r="1.8"/><circle cx="7.4" cy="12.2" r="1.8"/><path d="M5.8 4.4l4.6.4M4.9 5.8l1.6 4.6M11.2 6.6l-2.8 4"/>',
+    pulso: '<path d="M1.5 8.5h3l1.6-4 2.8 7.5 1.8-5 1 1.5h2.8"/>',
+    bot: '<rect x="3" y="5.2" width="10" height="8" rx="2"/><path d="M8 2.6v2.6M6 9.2h.01M10 9.2h.01"/>',
+    relogio: '<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.6"/>',
+    agent: '<path d="M8 2.2l1.5 3.1 3.3.4-2.4 2.3.6 3.3L8 9.7l-3 1.6.6-3.3-2.4-2.3 3.3-.4z"/>',
+    moeda: '<circle cx="8" cy="8" r="5.8"/><path d="M9.8 6.2c-.3-.6-1-1-1.8-1-1 0-1.8.6-1.8 1.4 0 1.9 3.8.9 3.8 2.8 0 .8-.8 1.4-1.9 1.4-.9 0-1.6-.4-1.9-1M8 4v8"/>',
+    lista: '<path d="M5.6 4.5h7.9M5.6 8h7.9M5.6 11.5h7.9M2.6 4.5h.01M2.6 8h.01M2.6 11.5h.01"/>',
+  };
+  const TEMA_ICONE = {
+    dark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.6 5.6 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/></svg>',
+    light: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>',
+    auto: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></svg>',
+  };
+  const TEMA_NOME = { dark: 'Escuro', light: 'Claro', auto: 'Automático' };
+  const NIVEL_PESO = { ok: 0, info: 0, parado: 0, desconhecido: 1, aviso: 2, grave: 3, critico: 4 };
+  const COR_STATUS = { ok: '#0ca30c', aviso: '#fab219', grave: '#ec835a', critico: '#d03b3b', parado: '#64748b', desconhecido: '#64748b', info: '#22d3ee' };
+  const NIVEL_NOME = { ok: 'ok', info: 'informação', parado: 'parado', desconhecido: 'sem dado', aviso: 'atenção', grave: 'grave', critico: 'crítico' };
+  const temChave = (obj, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
+  const nv = (v) => (temChave(NIVEL_PESO, v) ? v : 'desconhecido');   // nível vindo da API: só os conhecidos passam
+  const corStatus = (v) => COR_STATUS[nv(v)];
+  const MAX_PROBLEMAS = 12;                          // o painel.py manda no máximo 12 problemas na lista
+  const FUNDO_MS = 60000;                            // janela escondida: consulta leve a cada 60 s (título, ícone e lateral)
+  const CODIGO = {
+    g: { nome: 'No ar', cls: 'c-g' }, y: { nome: 'Atenção', cls: 'c-y' }, o: { nome: 'Sem sinal', cls: 'c-o' },
+    r: { nome: 'Fora do ar', cls: 'c-r' }, s: { nome: 'Parado de propósito', cls: 'c-s' }, '.': { nome: 'Sem dado', cls: '' },
+  };
+  const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const DIAS_LONGO = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const INTERVALO_MS = 10000;
+  let NOME = 'Painel dos Serviços';           // trocado pelo título do painel.json
+
+  const est = { dados: null, offset: 0, ultimoOk: 0, falhas: 0, abertos: new Set(), periodoTokens: '7d', prev: {}, primeira: true };
+
+  // ---------- utilitários ----------
+  function h(tag, props, ...filhos) {
+    const el = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v === null || v === undefined || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k === 'dataset') Object.assign(el.dataset, v);
+        else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (const f of filhos.flat(Infinity)) {
+      if (f === null || f === undefined || f === false) continue;
+      el.append(f instanceof Node ? f : document.createTextNode(String(f)));
+    }
+    return el;
+  }
+  function s(tag, props, ...filhos) {                // o mesmo, para SVG
+    const el = document.createElementNS(NS, tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v === null || v === undefined || v === false) continue;
+        if (k === 'text') el.textContent = v;
+        else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    for (const f of filhos.flat(Infinity)) {
+      if (f === null || f === undefined || f === false) continue;
+      el.append(f instanceof Node ? f : document.createTextNode(String(f)));
+    }
+    return el;
+  }
+  function icone(nivel, extra) {
+    const k = temChave(ICONE, nivel) ? nivel : 'desconhecido';
+    const el = document.createElementNS(NS, 'svg');
+    el.setAttribute('viewBox', '0 0 16 16');
+    el.setAttribute('class', `ic ${extra || ''} n-${k}`);
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = ICONE[k];                         // só marcação constante
+    return el;
+  }
+  function selo(nivel, texto) { return h('span', { class: `pill n-${nv(nivel)}`, title: texto }, icone(nv(nivel), 'ic-sm'), h('span', { text: texto })); }
+  function parse(txt) {
+    if (!txt) return null;
+    const t = String(txt);
+    const d = t.length <= 10 ? new Date(t + 'T00:00:00') : new Date(t.slice(0, 19));
+    return isNaN(d) ? null : d;
+  }
+  const agora = () => new Date(Date.now() + est.offset);
+  const dd = (n) => String(n).padStart(2, '0');
+  const hhmm = (d) => `${dd(d.getHours())}:${dd(d.getMinutes())}`;
+  function nomeDia(d) {
+    const a = agora(); a.setHours(0, 0, 0, 0);
+    const x = new Date(d); x.setHours(0, 0, 0, 0);
+    const dif = Math.round((x - a) / 86400000);
+    if (dif === 0) return 'hoje';
+    if (dif === -1) return 'ontem';
+    if (dif === 1) return 'amanhã';
+    return `${DIAS[d.getDay()]} ${dd(d.getDate())}/${dd(d.getMonth() + 1)}`;
+  }
+  function quando(txt) {
+    const d = parse(txt);
+    if (!d) return '—';
+    return String(txt).length > 10 ? `${nomeDia(d)} ${hhmm(d)}` : nomeDia(d);
+  }
+  function duracao(seg) {
+    if (seg === null || seg === undefined || isNaN(seg)) return '—';
+    seg = Math.max(0, seg);
+    if (seg < 60) return `${Math.round(seg)} s`;
+    if (seg < 3600) return `${Math.round(seg / 60)} min`;
+    if (seg < 86400) return `${(seg / 3600).toFixed(1).replace('.', ',')} h`;
+    return `${(seg / 86400).toFixed(1).replace('.', ',')} d`;
+  }
+  function curto(seg) {                              // para dentro do anel: "12s", "4m", "1,5h"
+    if (seg === null || seg === undefined || isNaN(seg)) return '—';
+    if (seg < 60) return `${Math.round(seg)}s`;
+    if (seg < 3600) return `${Math.round(seg / 60)}m`;
+    if (seg < 86400) return `${(seg / 3600).toFixed(1).replace('.', ',')}h`;
+    return `${Math.round(seg / 86400)}d`;
+  }
+  function rel(txt) {
+    const d = parse(txt);
+    if (!d) return '—';
+    const seg = (agora() - d) / 1000;
+    if (seg < -60) return quando(txt);
+    if (seg < 10) return 'agora';
+    if (seg < 86400) return `há ${duracao(seg)}`;
+    return quando(txt);
+  }
+  const pct = (v) => (v === null || v === undefined) ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: v >= 99.95 ? 0 : 1 })}%`;
+  const relSpan = (txt, cls) => h('span', { class: cls || null, dataset: { rel: txt || '' }, title: txt ? quando(txt) : null, text: rel(txt) });
+  const inteiro = (v) => Math.round(v || 0).toLocaleString('pt-BR');
+  const fmtTok = (v) => (v || 0).toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+  const fmtUsd = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const corta = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  const idBot = (nome) => 'bot-' + String(nome || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const proximoQuadro = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+  // ---------- animações que respeitam as atualizações de 10 s ----------
+  // Cada valor animado tem uma chave: só anima quando aparece pela 1ª vez ou quando o número muda.
+  function contar(el, chave, alvo, fmt) {
+    const ant = est.prev[chave];
+    est.prev[chave] = alvo;
+    if (alvo === null || alvo === undefined || isNaN(alvo)) { el.textContent = 'n/d'; return; }   // dado faltante: n/d, nunca 0
+    const de = (ant === undefined || ant === null || isNaN(ant)) ? (est.primeira ? 0 : alvo) : ant;
+    if (!MOV || de === alvo) { el.textContent = fmt(alvo); return; }
+    const t0 = performance.now();
+    const dur = ant === undefined ? 1150 : 700;
+    el.textContent = fmt(de);
+    const passo = (ts) => {
+      const p = Math.min(1, (ts - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(de + (alvo - de) * e);
+      if (p < 1 && el.isConnected) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+  function largura(el, chave, alvoPct) {             // barra que cresce (anima só quando muda)
+    const ant = est.prev[chave];
+    est.prev[chave] = alvoPct;
+    const fim = `${Math.max(0, Math.min(100, alvoPct)).toFixed(2)}%`;
+    if (!MOV || ant === alvoPct) { el.style.width = fim; return; }
+    el.style.width = `${ant === undefined ? 0 : ant}%`;
+    el.classList.add('anima-w');
+    proximoQuadro(() => { el.style.width = fim; });
+  }
+
+  // ---------- tema ----------
+  const ORDEM_TEMA = ['dark', 'light', 'auto'];
+  function lerTema() {
+    const q = new URLSearchParams(location.search).get('tema');
+    const m = { escuro: 'dark', claro: 'light', auto: 'auto' };
+    if (q && m[q]) return m[q];
+    try { const v = localStorage.getItem('painel-tema-v2'); return ORDEM_TEMA.includes(v) ? v : 'dark'; } catch (e) { return 'dark'; }
+  }
+  function aplicarTema(t, salvar) {
+    document.documentElement.dataset.theme = t;
+    const b = document.getElementById('btn-tema');
+    b.innerHTML = TEMA_ICONE[t];                      // marcação constante
+    b.append(document.createTextNode(`Tema: ${TEMA_NOME[t]}`));
+    if (salvar) { try { localStorage.setItem('painel-tema-v2', t); } catch (e) { /* sem armazenamento: vale só nesta aba */ } }
+  }
+  document.getElementById('btn-tema').addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme || 'dark';
+    aplicarTema(ORDEM_TEMA[(ORDEM_TEMA.indexOf(t) + 1) % ORDEM_TEMA.length], true);
+  });
+  aplicarTema(lerTema(), false);
+
+  // ---------- dica (tooltip) ----------
+  const dica = document.getElementById('dica');
+  function mostrarDica(alvo, x, y) {
+    const linhas = String(alvo.getAttribute('data-dica') || '').split('\n').filter(Boolean);
+    if (!linhas.length) return;
+    dica.replaceChildren(h('b', { text: linhas[0] }), ...linhas.slice(1).map((l) => h('div', { text: l })));
+    dica.style.display = 'block';
+    const r = dica.getBoundingClientRect();
+    let left = x + 14, top = y + 16;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - 12;
+    dica.style.left = `${Math.max(8, left)}px`;
+    dica.style.top = `${Math.max(8, top)}px`;
+  }
+  document.addEventListener('pointermove', (e) => {
+    const alvo = e.target.closest && e.target.closest('[data-dica]');
+    if (alvo) mostrarDica(alvo, e.clientX, e.clientY); else dica.style.display = 'none';
+  });
+  document.addEventListener('focusin', (e) => {
+    const alvo = e.target.closest && e.target.closest('[data-dica]');
+    if (!alvo) return;
+    const r = alvo.getBoundingClientRect();
+    mostrarDica(alvo, r.left, r.bottom);
+  });
+  document.addEventListener('focusout', () => { dica.style.display = 'none'; });
+  window.addEventListener('scroll', () => { dica.style.display = 'none'; }, { passive: true });
+
+  // ---------- navegação lateral ----------
+  const NAV = [
+    ['topo', 'Visão geral', 'casa'], ['sec-mapa', 'Mapa do sistema', 'grafo'], ['sec-saude', 'Saúde 24 h', 'pulso'],
+    ['sec-bots', 'Serviços 24 h', 'bot'], ['sec-agenda', 'Tarefas e alertas', 'relogio'],
+    ['sec-uso', 'Consumo de API', 'moeda'], ['sec-tempo', 'Linha do tempo', 'lista'],
+  ];
+  const navQ = {};
+  let navEspiar = () => {};
+  (function montarNav() {
+    const nav = document.getElementById('nav');
+    NAV.forEach(([id, rot, ic], i) => {
+      const svgIc = document.createElementNS(NS, 'svg');
+      svgIc.setAttribute('viewBox', '0 0 16 16');
+      svgIc.setAttribute('class', 'gl');              // desenho do item (o ícone de estado, ao lado da contagem, é outro)
+      svgIc.setAttribute('aria-hidden', 'true');
+      svgIc.innerHTML = NAV_ICONE[ic];                // marcação constante
+      const q = h('span', { class: 'q' });
+      navQ[id] = q;
+      nav.append(h('a', { href: `#${id}`, dataset: { alvo: id }, style: `--i:${i + 2}` }, svgIc, h('span', { text: rot }), q));
+    });
+    // Scrollspy: vale a última seção cujo topo já passou de 30% da altura da tela (no fim da página, a última).
+    // Clique no menu fixa a seção clicada até a próxima rolagem manual (a rolagem suave do clique não conta).
+    const links = [...nav.querySelectorAll('a')];
+    const secoes = NAV.slice(1).map(([id]) => document.getElementById(id)).filter(Boolean);
+    let pend = 0, atualId = null, travadoAte = 0;
+    const marcar = (id) => {
+      if (id === atualId) return;
+      atualId = id;
+      for (const a of links) a.classList.toggle('ativo', a.dataset.alvo === id);
+    };
+    navEspiar = () => {
+      pend = 0;
+      if (performance.now() < travadoAte) return;
+      const linha = window.innerHeight * 0.3;
+      let id = 'topo';
+      for (const el of secoes) if (el.getBoundingClientRect().top <= linha) id = el.id;
+      const fim = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (fim && secoes.length) id = secoes[secoes.length - 1].id;
+      marcar(id);
+    };
+    const pedir = () => { if (!pend) pend = requestAnimationFrame(navEspiar); };
+    addEventListener('scroll', pedir, { passive: true });
+    addEventListener('resize', pedir, { passive: true });
+    nav.addEventListener('click', (ev) => {
+      const a = ev.target.closest('a[data-alvo]');
+      if (!a) return;
+      travadoAte = performance.now() + 1000;
+      marcar(a.dataset.alvo);
+    });
+    marcar('topo');
+  })();
+  function navContagem(id, texto, nivel) {
+    const q = navQ[id];
+    if (!q) return;
+    // estado com ícone (a forma muda com o nível) e texto para leitor de tela: cor nunca sozinha
+    q.replaceChildren(texto !== null && texto !== undefined ? h('span', { text: String(texto) }) : '',
+      nivel ? icone(nv(nivel)) : '', nivel ? h('span', { class: 'sr', text: `estado: ${NIVEL_NOME[nv(nivel)]}` }) : '');
+  }
+
+  // ---------- peças ----------
+  function callout(nivel, texto) { return h('div', { class: `callout c-${nivel === 'ok' ? 'info' : nivel}` }, icone(nivel === 'info' ? 'nota' : nivel, 'ic-sm'), h('span', { text: texto })); }
+  function notaSecao(d, nome, rotulo) {
+    const sx = (d.secoes || {})[nome];
+    if (!sx) return null;
+    if (sx.erro) return callout('aviso', `${rotulo}: não consegui atualizar agora (${String(sx.erro).slice(0, 140)}). Mostrando os últimos dados${sx.atualizado ? ' de ' + quando(sx.atualizado) : ''}.`);
+    if (sx.atrasado && sx.atualizado) return callout('aviso', `${rotulo}: dados de ${quando(sx.atualizado)} (a coleta está atrasada).`);
+    return null;
+  }
+  function detalhes(chave, resumo, cls, ...conteudo) {
+    const el = h('details', { class: cls, open: est.abertos.has(chave) }, h('summary', { text: resumo }), ...conteudo);
+    el.addEventListener('toggle', () => { if (el.open) est.abertos.add(chave); else est.abertos.delete(chave); });
+    return el;
+  }
+  function cabecalho(olho, titulo, contagem, lado) {
+    return h('div', { class: 'bloco-cab' },
+      h('div', null, h('div', { class: 'olho', text: olho }),
+        h('h3', null, titulo, contagem !== null && contagem !== undefined ? h('span', { class: 'q', text: String(contagem) }) : null)),
+      lado ? h('div', { class: 'lado' }, lado) : null);
+  }
+  function legendaNivel() {
+    const item = (cor, txt) => h('span', null, h('i', { style: `background:${cor}` }), txt);
+    return h('div', { class: 'legenda', 'aria-label': 'Legenda das cores' },
+      item('var(--good-cel)', 'No ar'), item('var(--warning)', 'Atenção'), item('var(--serious)', 'Sem sinal'),
+      item('var(--critical)', 'Fora do ar'), item('var(--neutral)', 'Parado'), item('var(--nodata)', 'Sem dado'));
+  }
+  function irParaBot(nome) {
+    const el = document.getElementById(idBot(nome));
+    if (!el) return;
+    el.scrollIntoView({ behavior: MOV ? 'smooth' : 'auto', block: 'center' });
+    el.classList.add('destaque');
+    setTimeout(() => el.classList.remove('destaque'), 1800);
+  }
+  function irParaCanal(nome) {
+    const el = document.getElementById(`canal-${nome}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: MOV ? 'smooth' : 'auto', block: 'center' });
+    el.classList.add('destaque');
+    setTimeout(() => el.classList.remove('destaque'), 1800);
+  }
+  function irParaChip(id) {
+    const el = document.getElementById(`chip-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: MOV ? 'smooth' : 'auto', block: 'center' });
+    el.classList.add('destaque');
+    setTimeout(() => el.classList.remove('destaque'), 1800);
+  }
+
+  // ---------- cabeçalho e lateral ----------
+  // a lista do painel.py para em 12: com 12 itens, pode haver mais
+  const qtdProblemas = (probs) => `${probs.length}${probs.length >= MAX_PROBLEMAS ? '+' : ''}`;
+  function renderTopo(d) {
+    const g = d.geral || {};
+    const nivel = nv(g.nivel);
+    const probs = g.problemas || [];
+    const hoje = agora();
+    document.getElementById('olho').textContent = `Visão geral · ${d.maquina || ''} · ${DIAS_LONGO[hoje.getDay()]} ${dd(hoje.getDate())} ${MESES[hoje.getMonth()]}`;
+    document.getElementById('titulo-geral').replaceChildren(icone(nivel), h('span', { class: nivel === 'ok' ? 'grad' : null, text: g.titulo || '—' }));
+    document.getElementById('frase-geral').textContent = probs.length
+      ? `${qtdProblemas(probs)} ponto${probs.length > 1 ? 's' : ''} de atenção agora:`
+      : (g.carregando ? 'O painel acabou de ligar e ainda está lendo as fontes.' : 'Todos os serviços respondendo, nenhum incidente aberto e as tarefas rodaram bem.');
+    document.getElementById('problemas').replaceChildren(...probs.map((p) =>
+      h('li', null, icone(nv(p.nivel), 'ic-sm'), h('span', null, p.texto, p.quando ? h('span', { class: 'muted' }, ' · ', relSpan(p.quando)) : null))));
+    NOME = d.titulo || NOME;
+    document.getElementById('nome-painel').textContent = NOME;
+    document.getElementById('sub-marca').textContent = `${d.subtitulo || 'service-supervisor'} · ${d.maquina || ''}${d.demo ? ' · DEMONSTRAÇÃO' : ''}`;
+  }
+
+  // Estado geral na lateral, no título da janela e no ícone. Roda também com a janela escondida (consulta de fundo),
+  // para a barra de tarefas não ficar dizendo "tudo ok" com dado velho.
+  let tituloAtual = '', favAtual = '';
+  function definirTitulo(t) { if (t !== tituloAtual) { document.title = t; tituloAtual = t; } }
+  function definirFavicon(cor) {
+    if (cor === favAtual) return;
+    favAtual = cor;
+    document.getElementById('fav').href = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='${encodeURIComponent(cor)}'/%3E%3C/svg%3E`;
+  }
+  function marcarGeral(d) {
+    const g = d.geral || {};
+    const n = d.numeros || {};
+    const nivel = nv(g.nivel);
+    const probs = g.problemas || [];
+    const geral = document.getElementById('estado-geral');
+    geral.style.setProperty('--cor', corStatus(nivel));
+    geral.replaceChildren(h('div', { class: 'orb' }, icone(nivel)), h('b', { text: g.titulo || '—' }),
+      h('span', { text: probs.length ? `${qtdProblemas(probs)} ponto${probs.length > 1 ? 's' : ''} de atenção` : `${n.bots_no_ar ?? 'n/d'} de ${n.bots_total ?? 'n/d'} serviços no ar` }));
+    navContagem('topo', probs.length ? qtdProblemas(probs) : null, nivel);
+    const ok = nivel === 'ok' && !g.carregando;      // "tudo ok" só quando o painel afirma isso (nunca carregando)
+    definirTitulo(probs.length ? `(${qtdProblemas(probs)}) ${NOME}`
+      : ok ? `${NOME} · tudo ok` : `${NOME} · ${g.carregando ? 'carregando' : (g.titulo || NIVEL_NOME[nivel])}`);
+    definirFavicon(ok ? '#22d3ee' : corStatus(nivel));
+  }
+  function marcarSemConexao() {
+    const geral = document.getElementById('estado-geral');
+    geral.style.setProperty('--cor', COR_STATUS.desconhecido);
+    geral.replaceChildren(h('div', { class: 'orb' }, icone('desconhecido')), h('b', { text: 'Sem conexão' }),
+      h('span', { text: est.ultimoOk ? `painel parado · dados de ${hhmm(new Date(est.ultimoOk))}` : 'painel parado · sem dados' }));
+    navContagem('topo', null, 'desconhecido');
+    definirTitulo(`Sem conexão · ${NOME}`);
+    definirFavicon(COR_STATUS.desconhecido);
+  }
+
+  // ---------- números do momento ----------
+  function kpi(i, rot, valorEl, extra, sub, dicaTxt) {
+    return h('div', { class: 'cartao kpi', style: `--i:${i + 1}`, 'data-dica': dicaTxt || null },
+      h('div', { class: 'kpi-rot', text: rot }), h('div', { class: 'kpi-linha' }, valorEl, extra || null), sub || null);
+  }
+  function medidor(chave, frac, nivel) {
+    const r = 22, C = 2 * Math.PI * r;
+    const semDado = frac === null || frac === undefined || isNaN(frac);
+    const arco = s('circle', { class: 'arco', cx: 28, cy: 28, r, 'stroke-dasharray': C.toFixed(2) });
+    const el = s('svg', { class: 'med', viewBox: '0 0 56 56', 'aria-hidden': 'true', style: `--cor:${semDado ? 'var(--neutral)' : nivel === 'ok' ? 'var(--cyan)' : corStatus(nivel)}` },
+      s('circle', { class: 'trilho', cx: 28, cy: 28, r }), arco);
+    const ant = est.prev[chave];
+    est.prev[chave] = semDado ? undefined : frac;
+    if (semDado) { arco.style.strokeDashoffset = `${C.toFixed(2)}px`; return el; }   // sem dado: anel vazio e cinza, nunca "0%"
+    const fim = `${(C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2)}px`;
+    if (!MOV || ant === frac) { arco.style.strokeDashoffset = fim; return el; }
+    arco.style.strokeDashoffset = `${(C * (1 - (ant === undefined ? 0 : ant))).toFixed(2)}px`;
+    arco.classList.add('anima');
+    proximoQuadro(() => { arco.style.strokeDashoffset = fim; });
+    return el;
+  }
+  function renderKpis(d) {
+    const n = d.numeros || {};
+    const servs = d.servicos || [];
+    const total = n.bots_total ?? servs.length;
+    const noAr = n.bots_no_ar;
+    const ups = servs.map((x) => x.historico || {}).filter((x) => x.minutos_24h && typeof x.uptime_24h === 'number').map((x) => x.uptime_24h);
+    const upMed = ups.length ? ups.reduce((a, b) => a + b, 0) / ups.length : null;
+    const pior = servs.reduce((m, x) => NIVEL_PESO[nv(x.nivel)] > NIVEL_PESO[m] ? nv(x.nivel) : m, 'ok');
+
+    // 1. bots no ar (anel)
+    const v1 = h('div', { class: 'kpi-v' });
+    const vNum = h('span');
+    v1.append(vNum, h('small', { text: ` / ${total ?? 'n/d'}` }));
+    contar(vNum, 'kpi-noar', noAr, (v) => inteiro(v));
+    const fracNoAr = total && noAr !== null && noAr !== undefined ? noAr / total : null;
+    const t1 = kpi(0, 'Serviços no ar', v1, medidor('med-noar', fracNoAr, pior),
+      h('div', { class: 'kpi-sub', text: upMed === null ? 'sem histórico de 24 h ainda' : `disponibilidade média em 24 h: ${pct(upMed)}` }));
+
+    // 2. incidentes
+    const inc = n.incidentes;
+    const v2 = h('div', { class: 'kpi-v' });
+    contar(v2, 'kpi-inc', inc ?? null, (v) => inteiro(v));
+    const t2 = kpi(1, 'Incidentes abertos', v2, icone(inc ? 'grave' : 'ok'),
+      h('div', { class: 'kpi-sub', text: inc ? 'o vigia está acompanhando (detalhes acima)' : `vigia conferiu ${d.vigia && d.vigia.atualizado ? rel(d.vigia.atualizado) : '—'}` }));
+
+    // 3. mensagens entregues hoje (barras por origem)
+    const origens = Object.entries(n.mensagens_por_origem || {}).sort((a, b) => b[1] - a[1]);
+    const maxO = origens.length ? origens[0][1] : 1;
+    const v3 = h('div', { class: 'kpi-v' });
+    contar(v3, 'kpi-msg', n.mensagens_hoje ?? null, (v) => inteiro(v));
+    const mini = origens.length ? h('div', { class: 'mini' }, origens.slice(0, 3).map(([nome, q]) => {
+      const barra = h('i');
+      largura(barra, `mini:${nome}`, 100 * q / maxO);
+      return h('div', { class: 'mini-l' }, h('span', { text: nome }), h('b', { text: String(q) }), h('div', { class: 'trilho-h' }, barra));
+    })) : h('div', { class: 'kpi-sub', text: n.mensagens_hoje === null || n.mensagens_hoje === undefined ? 'n/d: as entregas não foram lidas agora' : 'nenhuma ainda hoje' });
+    const t3 = kpi(2, 'Mensagens hoje', v3, null, mini,
+      origens.length ? `Mensagens entregues hoje (alertas do vigia e avisos dos bots)\n${origens.map(([k, v]) => `${k}: ${v}`).join('\n')}` : null);
+
+    // 4. consumo de API hoje (custo equivalente; barras por serviço)
+    const u = d.uso || {};
+    const th = (u.totais || {}).hoje || {};
+    const sp = th.sem_preco || 0;
+    const v4 = h('div', { class: 'kpi-v' });
+    contar(v4, 'kpi-custo', u.disponivel ? (th.custo_usd || 0) : null, (v) => `${sp ? '≥ ' : ''}${fmtUsd(v)}`);
+    const porServ = {};
+    for (const x of u.linhas || []) { const j = x.hoje || {}; if (j.chamadas) porServ[x.titulo] = (porServ[x.titulo] || 0) + (j.custo_usd || 0); }
+    const servCusto = Object.entries(porServ).sort((a, b) => b[1] - a[1]);
+    const maxC = servCusto.length ? servCusto[0][1] || 1 : 1;
+    const sub4 = servCusto.length ? h('div', { class: 'mini' }, servCusto.slice(0, 3).map(([nome, c]) => {
+      const barra = h('i');
+      largura(barra, `mini-c:${nome}`, 100 * c / maxC);
+      return h('div', { class: 'mini-l' }, h('span', { text: nome }), h('b', { text: fmtUsd(c) }), h('div', { class: 'trilho-h' }, barra));
+    })) : h('div', { class: 'kpi-sub', text: !u.disponivel ? 'lendo os registros de consumo…' : 'nenhuma chamada hoje' });
+    const t4 = kpi(3, 'API hoje (custo equiv.)', v4, null, sub4,
+      'Custo equivalente hoje, pela tabela de preços do painel.json' + (sp ? `\n${inteiro(sp)} chamada(s) sem preço na tabela: o valor é no mínimo este` : ''));
+
+    // 5. reinícios em 24 h
+    const rein = Object.entries(n.reinicios_por_servico || {}).sort((a, b) => b[1] - a[1]);
+    const v5 = h('div', { class: 'kpi-v' });
+    contar(v5, 'kpi-rein', n.reinicios_24h ?? null, (v) => inteiro(v));
+    const t5 = kpi(4, 'Reinícios em 24 h', v5, null,
+      h('div', { class: 'kpi-sub', text: rein.length ? rein.map(([k, v]) => `${k} ${v}`).join(' · ')
+        : (n.reinicios_24h === null || n.reinicios_24h === undefined ? 'n/d: o vigia ainda não contou' : 'nenhum nas últimas 24 h') }),
+      'Reinícios nas últimas 24 h\nQuedas religadas pelo PM2, religamentos do vigia e reinícios preventivos diários');
+
+    // 6. tarefas agendadas do Windows
+    const prox = n.proxima_tarefa;
+    const v6 = h('div', { class: 'kpi-v' });
+    const v6n = h('span');
+    v6.append(v6n, h('small', { text: ` / ${n.tarefas_total ?? 'n/d'}` }));
+    contar(v6n, 'kpi-tar', n.tarefas_total === null || n.tarefas_total === undefined ? null : n.tarefas_ok, (v) => inteiro(v));
+    const t6 = kpi(5, 'Tarefas agendadas ok', v6, null,
+      h('div', { class: 'kpi-sub', text: prox ? `próxima: ${corta(prox.nome, 28)} · ${quando(prox.quando)}` : (n.tarefas_total ? 'nenhuma execução marcada' : 'nenhuma tarefa na pasta') }));
+
+    return [t1, t2, t3, t4, t5, t6];
+  }
+  function renderInfra(d) {                          // chips da infraestrutura (seção própria: erro aqui não congela os números)
+    return (d.infra || []).map((c, i) =>
+      h('span', { class: 'chip', id: `chip-${c.id}`, style: `--i:${i + 7}`, 'data-dica': [`${c.titulo}: ${c.texto}`, c.detalhe || null].filter(Boolean).join('\n') },
+        icone(c.nivel, 'ic-sm'), h('b', { text: c.titulo }), h('span', { text: c.texto })));
+  }
+
+  // ---------- mapa do sistema ----------
+  // Desenho do fluxo real: os serviços leem as FONTES (sondas de infraestrutura); o que eles mandam avisar passa pelo
+  // VIGIA, que entrega nos CANAIS de alerta. Quem depende de quem vem do painel.json (servicos.<nome>.depende_de).
+  const Mapa = (() => {
+    const el = document.getElementById('mapa');
+    const W = 1120, NH = 56, GAP = 12, TOPO = 50, BASE = 22, HUB_H = 104;
+    const COL = { a: [16, 188], b: [300, 274], c: [690, 204], d: [968, 136] };
+    let VIGIA = 'supervisor-vigia';
+    let assinatura = '', nos = new Map(), arestas = [], pontos = [], gP = null;
+    let raf = 0, emTela = true, congelado = false, inicioPontos = 0, focoId = null, infraTitulos = {};
+    const batidas = {};
+
+    const okN = (n) => n === 'ok' || n === 'info';
+    const ruim = (n) => NIVEL_PESO[nv(n)] >= 2;       // atenção, grave ou crítico; "sem dado"/"parado" não é ligação quebrada
+    const sev = (...niveis) => (Math.max(...niveis.map((n) => NIVEL_PESO[nv(n)])) >= 3 ? 'critico' : 'aviso');   // grave/crítico x o resto
+    function curva(x1, y1, x2, y2) { const dx = Math.max(40, (x2 - x1) * 0.45); return `M${x1.toFixed(1)},${y1.toFixed(1)} C${(x1 + dx).toFixed(1)},${y1.toFixed(1)} ${(x2 - dx).toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`; }
+
+    function planejar(d) {
+      const infra = new Map((d.infra || []).map((i) => [i.id, i]));
+      const servs = d.servicos || [];
+      VIGIA = (d.vigia || {}).nome || VIGIA;
+      const usadas = new Set(servs.flatMap((x) => x.depende_de || []));
+      // fontes: as sondas usadas por algum serviço (PM2 e VPN são do próprio supervisor e ficam só nos chips)
+      const fontes = [...infra.keys()].filter((k) => usadas.has(k)).map((k) => ({ id: `i:${k}`, chave: k, tipo: 'fonte', ref: infra.get(k) }));
+      const hubS = servs.find((x) => x.nome === VIGIA);
+      const bots = servs.filter((x) => x.nome !== VIGIA).map((x) => ({ id: `s:${x.nome}`, chave: x.nome, tipo: 'bot', ref: x }));
+      const hub = hubS ? { id: `s:${VIGIA}`, chave: VIGIA, tipo: 'hub', ref: hubS } : null;
+      const dests = (d.canais || []).map((c) => ({ id: `c:${c.nome}`, chave: c.nome, tipo: 'destino', ref: { ...c, titulo: c.nome } }));
+      const nB = Math.max(bots.length, 4, dests.length);
+      const util = nB * (NH + GAP) - GAP;
+      const H = TOPO + util + BASE;
+      bots.forEach((b, i) => Object.assign(b, { x: COL.b[0], w: COL.b[1], h: NH, y: TOPO + i * (NH + GAP) }));
+      const nf = fontes.length;
+      fontes.forEach((f, j) => Object.assign(f, { x: COL.a[0], w: COL.a[1], h: NH, y: TOPO + (nf > 1 ? (util - NH) * j / (nf - 1) : (util - NH) / 2) }));
+      if (hub) Object.assign(hub, { x: COL.c[0], w: COL.c[1], h: HUB_H, y: TOPO + (util - HUB_H) / 2 });
+      const nd = dests.length;
+      dests.forEach((c, j) => Object.assign(c, { x: COL.d[0], w: COL.d[1], h: NH, y: TOPO + (nd > 1 ? (util - NH) * j / (nd - 1) : (util - NH) / 2) }));
+      const lista = [...fontes, ...bots, ...(hub ? [hub] : []), ...dests];
+      const por = new Map(lista.map((n) => [n.id, n]));
+      const ars = [];
+      infraTitulos = Object.fromEntries([...infra].map(([k, v]) => [k, v.titulo || k]));
+      for (const b of bots) for (const k of (b.ref.depende_de || []).filter((k) => infra.has(k))) ars.push({ de: `i:${k}`, para: b.id, tipo: 'dado' });
+      if (hub) for (const b of bots) if (b.ref.envia_mensagens) ars.push({ de: b.id, para: hub.id, tipo: 'entrega' });
+      if (hub) for (const c of dests) ars.push({ de: hub.id, para: c.id, tipo: 'saida' });
+      // pontas em leque: as linhas que saem de um nó (ou chegam ao hub) não se amontoam num ponto só
+      const sai = new Map(), chega = new Map();
+      for (const a of ars) {
+        if (!sai.has(a.de)) sai.set(a.de, []);
+        sai.get(a.de).push(a);
+        if (!chega.has(a.para)) chega.set(a.para, []);
+        chega.get(a.para).push(a);
+      }
+      for (const [id, l] of sai) {
+        const n = por.get(id);
+        l.sort((p, q) => por.get(p.para).y - por.get(q.para).y);
+        const passo = Math.min(4, (n.h - 18) / Math.max(1, l.length));
+        l.forEach((a, k) => { a.x1 = n.x + n.w; a.y1 = n.y + n.h / 2 + (k - (l.length - 1) / 2) * passo; });
+      }
+      for (const [id, l] of chega) {
+        const n = por.get(id);
+        l.sort((p, q) => por.get(p.de).y - por.get(q.de).y);
+        const faixa = Math.min(n.h - 18, l.length * 7);
+        l.forEach((a, k) => { a.x2 = n.x; a.y2 = n.y + n.h / 2 + (l.length > 1 ? (k / (l.length - 1) - 0.5) * faixa : 0); });
+      }
+      return { H, lista, ars };
+    }
+
+    function criarNo(n, i) {
+      const hub = n.tipo === 'hub';
+      const g = s('g', { class: `mp-no t-${n.tipo}`, transform: `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`, tabindex: '0', role: 'button', 'data-id': n.id });
+      const dentro = s('g', { class: 'mp-in', style: `--i:${i}` });
+      const tit = s('text', { class: 'mp-t', x: 14, y: hub ? 26 : 21 });
+      const sub = s('text', { class: 'mp-s', x: 14, y: hub ? 44 : 36 });
+      const mono = s('text', { class: 'mp-m', x: 14, y: hub ? 62 : 49 });
+      const extra = hub ? s('text', { class: 'mp-m', x: 14, y: 78 }) : null;
+      const extra2 = hub ? s('text', { class: 'mp-m', x: 14, y: 93 }) : null;
+      const ico = s('svg', { class: 'mp-ico', x: n.w - 24, y: 9, width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+      dentro.append(...[s('rect', { class: 'mp-bg', width: n.w, height: n.h, rx: 9 }), s('rect', { class: 'mp-ping', width: n.w, height: n.h, rx: 9 }),
+        s('rect', { class: 'mp-fill', width: n.w, height: n.h, rx: 9 }), tit, sub, mono, extra, extra2, ico].filter(Boolean));   // append nativo escreveria "null"
+      g.append(dentro);
+      g.addEventListener('mouseenter', () => focar(n.id));
+      g.addEventListener('mouseleave', () => focar(null));
+      g.addEventListener('focus', () => focar(n.id));
+      g.addEventListener('blur', () => focar(null));
+      const ir = () => { if (n.tipo === 'bot' || n.tipo === 'hub') irParaBot(n.chave); else if (n.tipo === 'destino') irParaCanal(n.chave); else irParaChip(n.chave); };
+      g.addEventListener('click', ir);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+      return { g, tit, sub, mono, extra, extra2, ico };
+    }
+
+    function construir(p, animar) {
+      el.setAttribute('viewBox', `0 0 ${W} ${p.H}`);
+      const defs = s('defs', null, s('pattern', { id: 'mp-grade', width: 28, height: 28, patternUnits: 'userSpaceOnUse' }, s('path', { class: 'mp-grade-l', d: 'M28 0H0V28' })));
+      const cols = s('g', { 'aria-hidden': 'true' },
+        s('text', { class: 'mp-col', x: COL.a[0], y: 30, text: 'FONTES' }), s('text', { class: 'mp-col', x: COL.b[0], y: 30, text: 'BOTS 24 H' }),
+        s('text', { class: 'mp-col', x: COL.c[0], y: 30, text: 'ENTREGA' }), s('text', { class: 'mp-col', x: COL.d[0], y: 30, text: 'DESTINO' }));
+      const gA = s('g', { 'aria-hidden': 'true' });
+      gP = s('g', { 'aria-hidden': 'true' });
+      const gN = s('g');
+      arestas = p.ars.map((a, i) => {
+        const path = s('path', { class: `mp-aresta e-${a.tipo}`, d: curva(a.x1, a.y1, a.x2, a.y2) });
+        gA.append(path);
+        return Object.assign(a, { path, idx: i });
+      });
+      nos = new Map();
+      p.lista.forEach((n, i) => { const o = criarNo(n, i); gN.append(o.g); nos.set(n.id, Object.assign(o, n)); });
+      el.replaceChildren(defs, s('rect', { width: W, height: p.H, fill: 'url(#mp-grade)' }), cols, gA, gP, gN);
+      for (const a of arestas) {                     // 41 pontos ao longo da curva: os pontinhos andam sem recalcular a curva
+        a.L = a.path.getTotalLength();
+        a.pts = [];
+        for (let k = 0; k <= 40; k++) { const q = a.path.getPointAtLength(a.L * k / 40); a.pts.push([q.x, q.y]); }
+      }
+      inicioPontos = performance.now();
+      if (animar && MOV) desenhar();
+    }
+
+    function desenhar() {                              // as linhas "se desenham" uma a uma
+      for (const a of arestas) { a.path.style.strokeDasharray = `${a.L} ${a.L}`; a.path.style.strokeDashoffset = `${a.L}`; }
+      el.getBoundingClientRect();
+      arestas.forEach((a, i) => {
+        const atraso = 350 + i * 24;
+        proximoQuadro(() => {
+          a.path.style.transition = `stroke-dashoffset 0.9s cubic-bezier(0.4, 0.1, 0.2, 1) ${atraso}ms`;
+          a.path.style.strokeDashoffset = '0';
+        });
+        setTimeout(() => { a.path.style.transition = ''; a.path.style.strokeDasharray = ''; a.path.style.strokeDashoffset = ''; }, atraso + 1250);
+      });
+      inicioPontos = performance.now() + 1250 + arestas.length * 24;
+    }
+
+    function mensagensPorServico(d) {                  // mensagens entregues hoje, por serviço de origem
+      const m = new Map();
+      for (const x of d.servicos || []) if (x.mensagens_hoje) m.set(x.nome, x.mensagens_hoje);
+      return m;
+    }
+
+    // Só anima o que foi medido: fonte -> bot = "a fonte responde e o bot está no ar" (não é prova de dado chegando);
+    // serviço -> vigia e vigia -> canal = houve mensagem entregue hoje. Sem leitura ("sem dado") a ligação fica neutra.
+    function estado(a, msgs, hoje) {
+      const nd = nv((nos.get(a.de).ref || {}).nivel);
+      const np = nv((nos.get(a.para).ref || {}).nivel);
+      if (a.tipo === 'base' || a.tipo === 'dado') {        // fonte -> bot
+        if (ruim(nd)) return { e: 'quebrada', sev: sev(nd) };
+        return { e: okN(nd) && okN(np) ? 'viva' : 'ociosa' };
+      }
+      if (a.tipo === 'entrega') {                         // serviço -> vigia: só corre se o serviço mandou mensagem hoje
+        if (ruim(np)) return { e: 'quebrada', sev: sev(np) };
+        if (!okN(np) || !okN(nd)) return { e: 'ociosa' };
+        if (hoje === null) return { e: 'nd' };            // entregas não lidas: não dá para dizer se houve envio
+        return { e: msgs.get(nos.get(a.de).chave) ? 'viva' : 'ociosa' };
+      }
+      if (ruim(np) || ruim(nd)) return { e: 'quebrada', sev: sev(np, nd) };   // vigia -> canal de alerta
+      if (!okN(np) || !okN(nd)) return { e: 'ociosa' };
+      if (hoje === null) return { e: 'nd' };
+      return { e: ((nos.get(a.para).ref || {}).enviados_hoje || 0) > 0 ? 'viva' : 'ociosa' };
+    }
+
+    function usadoPor(id) {
+      const nomes = arestas.filter((a) => a.de === id).map((a) => (nos.get(a.para).ref || {}).titulo || nos.get(a.para).chave);
+      return nomes;
+    }
+
+    function pintar(o, d, msgs) {
+      const r = o.ref || {};
+      const nivel = nv(r.nivel);
+      o.g.setAttribute('class', `mp-no t-${o.tipo} n-${nivel}${focoId && relacionados(focoId).has(o.id) ? ' hl' : ''}`);
+      o.ico.setAttribute('class', `mp-ico n-${nivel}`);
+      // SVG dentro de SVG: o Edge calcula o currentColor certo, mas PINTA com a cor do texto (medido em 18/11/2026).
+      // Por isso aqui a cor do estado vai escrita no desenho (continua sendo marcação constante: as cores são fixas).
+      o.ico.innerHTML = ICONE[nivel].split('currentColor').join(corStatus(nivel));
+      const n = d.numeros || {};
+      const semOutbox = n.mensagens_hoje === null || n.mensagens_hoje === undefined;   // entregas não lidas: n/d, nunca 0
+      let dicaTxt;
+      if (o.tipo === 'fonte' || o.tipo === 'destino') {
+        const lim = o.tipo === 'destino' ? 15 : 22;
+        o.tit.textContent = corta(r.titulo || o.chave, lim);
+        o.sub.textContent = corta(r.texto || '—', o.tipo === 'destino' ? 20 : 30);
+        const usam = usadoPor(o.id);
+        o.mono.textContent = o.tipo === 'destino' ? `${r.tipo || ''} · ${semOutbox ? 'n/d' : inteiro(r.enviados_hoje)} hoje` : `usada por ${usam.length} serviço${usam.length === 1 ? '' : 's'}`;
+        dicaTxt = [`${r.titulo || o.chave}: ${r.texto || '—'}`, r.detalhe || null,
+          o.tipo === 'fonte' ? `Usada por: ${usam.join(', ') || '—'}`
+            : [`Tipo: ${r.tipo || '—'} · recebe a partir de: ${NIVEL_NOME[nv(r.nivel_minimo)] || r.nivel_minimo}`,
+               r.depende_de ? `Depende do serviço ${r.depende_de}` : null,
+               `Entregues hoje: ${semOutbox ? 'n/d' : inteiro(r.enviados_hoje)}`, r.ultimo_ok ? `Último envio: ${quando(r.ultimo_ok)}` : null].filter(Boolean).join('\n'),
+          o.tipo === 'fonte' ? 'Clique para achar o teste de infraestrutura' : 'Clique para ver o canal'].filter(Boolean).join('\n');
+      } else {
+        const bat = r.batimento || {};
+        o.desde = bat.quando || null;
+        o.texto = r.texto || '—';
+        o.tit.textContent = corta(r.titulo || r.nome, o.tipo === 'hub' ? 25 : 36);
+        o.sub.textContent = `${o.texto}${o.desde ? ' · sinal ' + rel(o.desde) : ''}`;
+        const q = msgs.get(r.nome);
+        o.mono.textContent = corta(`${r.nome}${r.memoria_mb ? ' · ' + Math.round(r.memoria_mb) + ' MB' : ''}${q ? ' · ' + q + ' envio' + (q > 1 ? 's' : '') + ' hoje' : ''}`, o.tipo === 'hub' ? 30 : 44);
+        if (o.tipo === 'hub') {
+          o.extra.textContent = semOutbox ? 'mensagens hoje: n/d' : `${inteiro(n.mensagens_hoje)} mensagens hoje`;
+          o.extra2.textContent = 'religa o que trava e entrega';
+        }
+        const deps = arestas.filter((a) => a.para === o.id).map((a) => (nos.get(a.de).ref || {}).titulo || nos.get(a.de).chave);
+        dicaTxt = [r.titulo || r.nome, `Estado: ${o.texto}`, `Último sinal: ${o.desde ? rel(o.desde) : 'nenhum'}`,
+          deps.length ? `${o.tipo === 'hub' ? 'Recebe de' : 'Depende de'}: ${deps.join(', ')}` : null,
+          r.envia_mensagens ? `Mensagens entregues hoje: ${semOutbox ? 'n/d' : (q || 0)}` : null, 'Clique para ver o cartão'].filter(Boolean).join('\n');
+        // pulso quando chega um batimento novo (dado real: o vigia recebeu sinal deste serviço)
+        if (MOV && batidas[r.nome] && o.desde && batidas[r.nome] !== o.desde) {
+          o.g.classList.remove('ping');
+          o.g.getBBox();
+          o.g.classList.add('ping');
+          setTimeout(() => o.g.classList.remove('ping'), 1400);
+        }
+        if (o.desde) batidas[r.nome] = o.desde;
+      }
+      o.g.setAttribute('data-dica', dicaTxt);
+      o.g.setAttribute('aria-label', `${o.tit.textContent}: ${o.tipo === 'fonte' || o.tipo === 'destino' ? r.texto || '—' : o.texto}`);
+    }
+
+    function montarPontos() {
+      gP.replaceChildren();
+      pontos = [];
+      if (!MOV) return;
+      for (const a of arestas) {
+        if (a.estado !== 'viva' || a.tipo === 'base') continue;
+        const qtd = a.tipo === 'saida' ? 3 : a.tipo === 'entrega' ? 2 : 1;
+        const dur = a.tipo === 'dado' ? 3600 + (a.idx % 5) * 280 : a.tipo === 'entrega' ? 2600 : 2200;
+        for (let k = 0; k < qtd; k++) {
+          const gp = s('g', { class: `mp-ponto${a.tipo === 'dado' ? '' : ' msg'}`, style: 'opacity:0' },
+            s('circle', { class: 'halo', r: 6 }), s('circle', { class: 'nucleo', r: 2.3 }));
+          gP.append(gp);
+          pontos.push({ a, el: gp, dur, fase: (k / qtd + (a.idx * 0.137) % 1) % 1 });
+        }
+      }
+      aplicarFoco();
+    }
+
+    function relacionados(id) {
+      const r = new Set([id]);
+      for (const a of arestas) { if (a.de === id) r.add(a.para); if (a.para === id) r.add(a.de); }
+      return r;
+    }
+    function aplicarFoco() {
+      const rel2 = focoId ? relacionados(focoId) : null;
+      el.classList.toggle('foco', !!focoId);
+      for (const [id, o] of nos) o.g.classList.toggle('hl', !!rel2 && rel2.has(id));
+      for (const a of arestas) a.path.classList.toggle('hl', !!focoId && (a.de === focoId || a.para === focoId));
+      for (const p of pontos) p.el.classList.toggle('hl', !!focoId && (p.a.de === focoId || p.a.para === focoId));
+    }
+    function focar(id) { focoId = id; aplicarFoco(); }
+
+    function quadro(ts) {
+      raf = 0;
+      if (!rodando()) return;
+      const ativo = ts >= inicioPontos;
+      for (const p of pontos) {
+        const pts = p.a.pts;
+        if (!ativo || !pts) { p.el.style.opacity = '0'; continue; }
+        const t = ((ts / p.dur) + p.fase) % 1;
+        const f = t * (pts.length - 1);
+        const i = Math.floor(f), r = f - i;
+        const [x1, y1] = pts[i], [x2, y2] = pts[Math.min(i + 1, pts.length - 1)];
+        p.el.setAttribute('transform', `translate(${(x1 + (x2 - x1) * r).toFixed(1)},${(y1 + (y2 - y1) * r).toFixed(1)})`);
+        p.el.style.opacity = (t < 0.08 ? t / 0.08 : t > 0.92 ? (1 - t) / 0.08 : 1).toFixed(2);
+      }
+      raf = requestAnimationFrame(quadro);
+    }
+    function rodando() { return MOV && emTela && !document.hidden && !congelado && pontos.length > 0; }
+    function ligar() { if (!raf && rodando()) raf = requestAnimationFrame(quadro); }
+    if ('IntersectionObserver' in window) new IntersectionObserver((ents) => { emTela = ents.some((e) => e.isIntersecting); ligar(); }).observe(el);
+
+    function atualizar(d) {
+      const p = planejar(d);
+      const assin = p.lista.map((n) => n.id).join('|') + '#' + p.ars.map((a) => a.de + '>' + a.para).join(',');
+      if (assin !== assinatura) { construir(p, est.primeira); assinatura = assin; }
+      else for (const n of p.lista) nos.get(n.id).ref = n.ref;
+      const msgs = mensagensPorServico(d);
+      for (const o of nos.values()) pintar(o, d, msgs);
+      const mh = (d.numeros || {}).mensagens_hoje;
+      const hoje = mh === null || mh === undefined ? null : mh;   // null = entregas não lidas (nunca vira 0)
+      for (const a of arestas) {
+        const x = estado(a, msgs, hoje);
+        a.estado = x.e;
+        a.path.setAttribute('class', `mp-aresta e-${a.tipo} s-${x.e}${x.sev ? ' sev-' + x.sev : ''}${focoId && (a.de === focoId || a.para === focoId) ? ' hl' : ''}`);
+      }
+      montarPontos();
+      const quebradas = arestas.filter((a) => a.estado === 'quebrada').length;
+      const servs = (d.servicos || []).length;
+      el.setAttribute('aria-label', `Mapa do sistema: ${nos.size} itens, ${servs} serviços${quebradas ? `, ${quebradas} ligação(ões) com a dependência fora do ar` : ', todas as dependências respondendo'}.`);
+      ligar();
+    }
+    function relogio() {                             // "sinal há 12 s" dentro dos nós
+      for (const o of nos.values()) if ((o.tipo === 'bot' || o.tipo === 'hub') && o.sub && o.texto) o.sub.textContent = `${o.texto}${o.desde ? ' · sinal ' + rel(o.desde) : ''}`;
+    }
+    function congelar(v) { congelado = v; if (gP) gP.style.display = v ? 'none' : ''; ligar(); }
+    return { atualizar, relogio, congelar, ligar };
+  })();
+
+  function legendaMapa(d) {
+    const mh = ((d || {}).numeros || {}).mensagens_hoje;
+    const semOutbox = mh === null || mh === undefined;
+    const amostra = (cls, ponto) => {
+      const sv = s('svg', { viewBox: '0 0 26 10', 'aria-hidden': 'true' }, s('path', { class: `mp-aresta ${cls}`, d: 'M1 5H25' }));
+      if (ponto) sv.append(s('g', { class: `mp-ponto ${ponto}`, transform: 'translate(15,5)' }, s('circle', { class: 'halo', r: 4.5 }), s('circle', { class: 'nucleo', r: 2 })));
+      return sv;
+    };
+    return [
+      h('span', { class: 'mp-leg' }, amostra('e-dado s-viva', ' '), 'fonte respondendo'),
+      h('span', { class: 'mp-leg' }, amostra('e-entrega s-viva', 'msg'), 'mensagem saindo hoje'),
+      semOutbox ? h('span', { class: 'mp-leg' }, amostra('e-entrega s-nd', null), 'envios sem leitura')
+        : h('span', { class: 'mp-leg' }, amostra('e-entrega s-ociosa', null), 'sem envio hoje'),
+      h('span', { class: 'mp-leg' }, amostra('e-dado s-quebrada', null), 'dependência fora do ar'),
+    ];
+  }
+
+  // ---------- saúde 24 h ----------
+  function dicaBalde(b) {
+    const ini = parse(b.t);
+    const fim = ini ? new Date(ini.getTime() + 30 * 60000) : null;
+    const partes = Object.entries(b.n || {}).sort((a, c) => 'gyors'.indexOf(a[0]) - 'gyors'.indexOf(c[0])).map(([k, v]) => `${CODIGO[k] ? CODIGO[k].nome : k}: ${v} min`);
+    return [b.c === '.' ? 'Sem dado (o painel ainda não registrava)' : (CODIGO[b.c] || CODIGO['.']).nome,
+      ini ? `${nomeDia(ini)} ${hhmm(ini)}–${hhmm(fim)}` : '', ...partes,
+      b.r ? `${b.r} reinício${b.r > 1 ? 's' : ''} neste intervalo` : null].filter(Boolean).join('\n');
+  }
+  function periodos(baldes) {
+    const out = [];
+    let atual = null;
+    for (const b of baldes) {
+      if (['y', 'o', 'r'].includes(b.c)) {
+        const min = ((b.n || {}).y || 0) + ((b.n || {}).o || 0) + ((b.n || {}).r || 0);
+        if (atual) { atual.fim = b.t; atual.min += min; if ('yor'.indexOf(b.c) > 'yor'.indexOf(atual.pior)) atual.pior = b.c; }
+        else atual = { ini: b.t, fim: b.t, min, pior: b.c };
+      } else if (atual) { out.push(atual); atual = null; }
+    }
+    if (atual) out.push(atual);
+    return out;
+  }
+  function renderSaude(d) {
+    const servs = d.servicos || [];
+    const n = Math.max(0, ...servs.map((x) => ((x.historico || {}).baldes || []).length));
+    const ref = servs.find((x) => ((x.historico || {}).baldes || []).length === n);
+    const baldes = ref ? ref.historico.baldes : [];
+    let nProb = 0;
+    const linhas = servs.map((x, l) => {
+      const hist = x.historico || {};
+      const bs = hist.baldes || [];
+      const probs = periodos(bs);
+      nProb += probs.length;
+      const registrado = hist.minutos_24h || 0;
+      const resumo = registrado ? `${pct(hist.uptime_24h)} no ar` : 'sem histórico ainda';
+      return h('div', { class: 'mx-l' },
+        h('button', { class: 'mx-nome', type: 'button', title: `${x.titulo} · ${x.texto || ''} (clique para ver o cartão)`, onclick: () => irParaBot(x.nome) }, icone(x.nivel, 'ic-sm'), h('span', { text: x.titulo })),
+        h('div', { class: 'mx-cels', role: 'img', tabindex: '0', style: `--n:${n || 48}`,
+          'aria-label': `Últimas 24 horas de ${x.titulo}: ${resumo}. ${probs.length ? probs.length + ' período(s) com problema.' : 'Nenhum problema registrado.'}` },
+          bs.map((b, i) => h('span', { class: `mx-c ${(CODIGO[b.c] || CODIGO['.']).cls}${b.r ? ' rein' : ''}`, style: `--i:${i};--l:${l}`, 'data-dica': dicaBalde(b) }))),
+        h('div', { class: 'mx-up' }, registrado ? pct(hist.uptime_24h) : '—',
+          h('small', { text: hist.uptime_7d !== null && hist.uptime_7d !== undefined && registrado ? `7 dias ${pct(hist.uptime_7d)}` : 'sem histórico' })));
+    });
+    const marcas = n ? [0, Math.round(n / 4), Math.round(n / 2), Math.round(3 * n / 4)].map((i) => baldes[i] ? hhmm(parse(baldes[i].t)) : '') : [];
+    navContagem('sec-saude', nProb ? `${nProb} prob.` : null, nProb ? 'aviso' : null);
+    return [
+      cabecalho('Saúde · últimas 24 h', 'Como cada serviço passou o dia', null, legendaNivel()),
+      notaSecao(d, 'pm2', 'PM2'),
+      h('div', { class: 'cartao matriz' },
+        h('div', { class: 'mx-topo' },
+          h('span', null, 'Cada quadradinho é meia hora · ', h('b', { text: nProb ? `${nProb} período${nProb > 1 ? 's' : ''} com problema` : 'nenhum problema registrado' }), ' nas últimas 24 h'),
+          h('span', { class: 'muted', text: `histórico desde ${d.historico_desde ? quando(d.historico_desde) : 'agora'} · ● = reinício` })),
+        servs.length ? linhas : h('p', { class: 'muted', text: 'Nenhum serviço no inventário.' }),
+        n ? h('div', { class: 'mx-eixo', 'aria-hidden': 'true' }, h('span'), h('div', { class: 'marcas' }, marcas.map((m) => h('span', { text: m })), h('span', { text: 'agora' })), h('span')) : null),
+    ];
+  }
+
+  // ---------- bots ----------
+  function anel(x) {
+    const bat = x.batimento || {};
+    const r = 18, C = 2 * Math.PI * r;
+    const maxS = Math.max(60, (x.max_min || 5) * 60);
+    const desde = parse(bat.quando);
+    const idade = desde ? Math.max(0, (agora() - desde) / 1000) : null;
+    const resta = idade === null ? 0 : Math.max(0, 1 - idade / maxS);
+    // 1ª montagem: começa vazio e o relogio() enche com transição; nas atualizações de 10 s já nasce no valor certo
+    const arco = s('circle', { class: 'arco', cx: 23, cy: 23, r, 'stroke-dasharray': C.toFixed(2), 'data-c': C.toFixed(2),
+      style: `stroke-dashoffset:${(C * (est.primeira && MOV ? 1 : 1 - resta)).toFixed(2)}px` });
+    return s('svg', { class: 'anel', viewBox: '0 0 46 46', 'data-desde': bat.quando || '', 'data-max': maxS,
+      'data-dica': `Último sinal: ${bat.quando ? rel(bat.quando) : 'nenhum'}\nO anel esvazia até o limite do vigia (${x.max_min || 5} min sem sinal); cheio = sinal recente` },
+      s('circle', { class: 'trilho', cx: 23, cy: 23, r }), arco, s('text', { x: 23, y: 23.5, text: idade === null ? '—' : curto(idade) }));
+  }
+  function cartaoBot(x, i) {
+    const bat = x.batimento || {};
+    const hist = x.historico || {};
+    const cor = corStatus(x.nivel);
+    const desde = parse(x.ativo_desde);              // data ilegível vira "—", nunca "20 mil dias"
+    const ativoSeg = desde ? (agora() - desde) / 1000 : null;
+    const info = bat.estado && bat.estado !== 'ok' ? Object.entries(bat.info || {}).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k} ${v}`).join(' · ') : '';
+    const linha = (k, v, mono, titulo) => h('div', { class: 'linha' }, h('span', { class: 'k', text: k }), h('span', { class: `v${mono ? ' mono' : ''}`, title: titulo || null, text: v }));
+    const linhas = [linha('Quando roda', x.agenda || '—')];
+    if (x.ultimo_envio !== undefined && x.ultimo_envio !== null) linhas.push(linha('Último envio', quando(x.ultimo_envio)));
+    if (x.ultima_execucao) linhas.push(linha('Última execução', quando(x.ultima_execucao)));
+    if (info) linhas.push(linha('Fazendo agora', info));
+    if (x.onde) linhas.push(linha('Onde', x.onde, true, x.onde));
+    const probs = periodos(hist.baldes || []);
+    const fato = (dt, dd2, dicaTxt) => h('div', { 'data-dica': dicaTxt || null }, h('dt', { text: dt }), h('dd', { text: dd2 }));
+    return h('article', { class: 'cartao bot', id: idBot(x.nome), style: `--cor:${cor};--i:${i}` },
+      h('div', { class: 'bot-cab' }, anel(x),
+        h('div', { style: 'min-width:0' }, h('h4', { text: x.titulo, title: x.titulo }), h('div', { class: 'id', text: x.nome })),
+        selo(x.nivel, x.texto)),
+      x.resumo ? h('p', { class: 'resumo', text: x.resumo }) : null,
+      h('dl', { class: 'fatos' },
+        fato('No ar há', ativoSeg !== null ? duracao(ativoSeg) : '—'),
+        fato('Reinícios', x.reinicios_24h === null || x.reinicios_24h === undefined ? '—' : String(x.reinicios_24h), 'Reinícios nas últimas 24 h\nInclui o reinício preventivo diário e os religamentos do vigia'),
+        fato('Memória', x.memoria_mb ? `${Math.round(x.memoria_mb)} MB` : '—'),
+        fato('No ar em 24 h', hist.minutos_24h ? pct(hist.uptime_24h) : '—', hist.minutos_24h ? `7 dias: ${pct(hist.uptime_7d)}` : 'sem histórico ainda')),
+      probs.length ? detalhes(`per-${x.nome}`, `${probs.length} período${probs.length > 1 ? 's' : ''} com problema nas últimas 24 h`, 'periodos',
+        h('ul', null, probs.slice().reverse().map((p) => {
+          const ini = parse(p.ini), fim = new Date(parse(p.fim).getTime() + 30 * 60000);
+          return h('li', { text: `${nomeDia(ini)} ${hhmm(ini)}–${hhmm(fim)} · ${CODIGO[p.pior].nome.toLowerCase()} · ${p.min} min com problema` });
+        }))) : null,
+      h('div', { class: 'bot-rod' }, linhas));
+  }
+  function renderBots(d) {
+    const servs = d.servicos || [];
+    const pior = servs.reduce((m, x) => (NIVEL_PESO[x.nivel] || 0) > (NIVEL_PESO[m] || 0) ? x.nivel : m, 'ok');
+    navContagem('sec-bots', servs.length, pior);
+    return [
+      cabecalho('Serviços 24 h', 'Os serviços que rodam sozinhos', servs.length, h('span', { text: 'cada um no PM2, conferido pelo vigia a cada minuto' })),
+      h('div', { class: 'bots' }, servs.map(cartaoBot)),
+    ];
+  }
+
+  // ---------- agenda: tarefas do Windows e canais de alerta ----------
+  function blocoTarefas(d) {
+    const ts = d.tarefas || [];
+    const pasta = d.tarefas_pasta || '\\';
+    const corpo = ts.length ? h('div', { class: 'cartao lista' }, ts.map((t, i) => h('div', { class: 'item', style: `--i:${i}` },
+      h('div', null,
+        h('div', { class: 'item-tit' }, h('span', { text: t.nome }), selo(t.nivel, t.resultado)),
+        h('div', { class: 'item-sub', text: [t.resumo, t.agenda].filter(Boolean).join(' · ') })),
+      h('div', { class: 'item-lado' },
+        h('div', null, h('span', { class: 'k', text: 'Última ' }), quando(t.ultima)),
+        h('div', null, h('span', { class: 'k', text: 'Próxima ' }), quando(t.proxima))))))
+      : h('div', { class: 'cartao vazio' }, h('h4', { text: `Nenhuma tarefa na pasta ${pasta} do Agendador` }));
+    return h('div', null,
+      h('div', { class: 'sub-cab' }, h('h4', null, 'Tarefas agendadas do Windows', h('span', { class: 'q', text: String(ts.length) })), h('div', { class: 'lado', text: `Agendador › ${pasta}` })),
+      notaSecao(d, 'windows', 'Agendador do Windows'), corpo);
+  }
+  const TIPO_CANAL = { log: 'registro em arquivo', arquivo: 'caixa de saída', email: 'e-mail (SMTP)', webhook: 'webhook' };
+  function blocoCanais(d) {
+    const cs = d.canais || [];
+    const corpo = cs.length ? h('div', { class: 'cartao lista' }, cs.map((c, i) => h('div', { class: 'item', id: `canal-${c.nome}`, style: `--i:${i}` },
+      h('div', null,
+        h('div', { class: 'item-tit' }, h('span', { text: c.nome }), selo(c.nivel, c.texto)),
+        h('div', { class: 'item-sub', text: [TIPO_CANAL[c.tipo] || c.tipo, `a partir de ${NIVEL_NOME[nv(c.nivel_minimo)] || c.nivel_minimo}`,
+          c.depende_de ? `depende de ${c.depende_de}` : null].filter(Boolean).join(' · ') })),
+      h('div', { class: 'item-lado' },
+        h('div', null, h('span', { class: 'k', text: 'Hoje ' }), String(c.enviados_hoje ?? '—')),
+        h('div', null, h('span', { class: 'k', text: 'Último envio ' }), quando(c.ultimo_ok))))))
+      : h('div', { class: 'cartao vazio' }, h('h4', { text: 'Canais de alerta: sem dado' }), h('p', { text: 'O vigia ainda não gravou o status (ele grava a cada minuto).' }));
+    return h('div', null,
+      h('div', { class: 'sub-cab' }, h('h4', null, 'Canais de alerta', h('span', { class: 'q', text: String(cs.length) })), h('div', { class: 'lado', text: 'o vigia entrega; segredos só no ambiente' })),
+      notaSecao(d, 'local', 'Batimentos e vigia'), corpo);
+  }
+  function renderAgenda(d) {
+    const itens = [...(d.tarefas || []), ...(d.canais || [])];
+    const pior = itens.reduce((m, t) => (NIVEL_PESO[t.nivel] || 0) > (NIVEL_PESO[m] || 0) ? t.nivel : m, 'ok');
+    navContagem('sec-agenda', itens.length, itens.length ? pior : null);
+    return [cabecalho('Tarefas e alertas', 'Agendador do Windows e canais de alerta', null, null), h('div', { class: 'duas' }, blocoTarefas(d), blocoCanais(d))];
+  }
+
+  // ---------- consumo de API ----------
+  const PERIODOS = [['hoje', 'Hoje'], ['7d', '7 dias'], ['30d', '30 dias']];
+  function trocarPeriodo(k) {
+    est.periodoTokens = k;
+    if (!est.dados) return;
+    const aviso = document.getElementById('erro-render');
+    try { document.getElementById('c-uso').replaceChildren(...renderUso(est.dados).flat().filter(Boolean)); aviso.hidden = true; }
+    catch (e) { console.error('erro desenhando o consumo de API', e); aviso.textContent = `Erro ao desenhar a página: ${e && e.message ? e.message : e}. Os dados chegaram; avise para corrigir.`; aviso.hidden = false; return; }
+    const b = document.querySelector(`.seg [data-periodo="${k}"]`);
+    if (b) b.focus();
+  }
+  function renderUso(d) {
+    const t = d.uso || {};
+    const per = PERIODOS.some(([k]) => k === est.periodoTokens) ? est.periodoTokens : '7d';
+    const rotPer = PERIODOS.find(([k]) => k === per)[1];
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Período do consumo de API' },
+      PERIODOS.map(([k, rot]) => h('button', { type: 'button', 'aria-pressed': String(k === per), text: rot, dataset: { periodo: k }, onclick: () => trocarPeriodo(k) })));
+    const cab = cabecalho('Consumo de API', 'Tokens e custo equivalente por serviço e modelo', null, seg);
+    if (!t.disponivel) {
+      navContagem('sec-uso', null, null);
+      return [cab, notaSecao(d, 'uso', 'Consumo de API'), t.erro ? callout('aviso', `Consumo de API: ${t.erro}.`) : null,
+        h('div', { class: 'cartao vazio' }, h('h4', { text: t.erro ? 'Sem o resumo do consumo agora' : 'Lendo os registros de consumo…' }))];
+    }
+    const tot = (t.totais || {})[per] || {};
+    const total = tot.custo_usd || 0, sp = tot.sem_preco || 0;
+    const minimo = (x) => (x ? '≥ ' : '');
+    const avisos = [
+      t.erros ? callout('aviso', `${inteiro(t.erros)} arquivo(s) de consumo não puderam ser lidos agora: os números podem estar abaixo do real.`) : null,
+      t.linhas_ruins ? callout('info', `${inteiro(t.linhas_ruins)} linha(s) em formato inesperado foram ignoradas.`) : null,
+      sp ? callout('aviso', `${inteiro(sp)} chamada(s) de modelo sem preço na tabela (${rotPer.toLowerCase()}): os valores marcados com ≥ são o mínimo. Para corrigir, acrescente o preço em uso_api.precos no painel.json.`) : null,
+    ];
+    const th = (t.totais || {}).hoje || {};
+    navContagem('sec-uso', minimo(th.sem_preco) + fmtUsd(th.custo_usd || 0), null);
+    const linhas = (t.linhas || []).filter((x) => x[per] && x[per].chamadas).sort((a, b) => (b[per].custo_usd || 0) - (a[per].custo_usd || 0));
+    const maxC = linhas.length ? Math.max(...linhas.map((x) => x[per].custo_usd || 0)) || 1 : 1;
+    const totalEl = h('span');
+    contar(totalEl, `tok-total:${per}`, total, (v) => minimo(sp) + fmtUsd(v));
+    const servs = new Set(linhas.map((x) => x.servico));
+    const topo = h('div', { class: 'cartao tok-topo' },
+      h('div', { class: 'tok-total' }, totalEl, h('small', { text: `${rotPer.toLowerCase()} · custo equivalente` })),
+      h('div', null,
+        h('p', { class: 'tok-frase' }, total || sp
+          ? [`${rotPer}: `, h('b', { text: inteiro(tot.chamadas) }), ` chamada(s) de ${servs.size} serviço(s), `,
+             h('b', { text: fmtTok((tot.entrada || 0) + (tot.cache_lido || 0) + (tot.cache_escrita || 0)) }), ' tokens de entrada e ',
+             h('b', { text: fmtTok(tot.saida) }), ' de saída.']
+          : `Nenhuma chamada registrada no período (${rotPer.toLowerCase()}).`)));
+    const barras = linhas.length ? h('div', { class: 'cartao barras', role: 'list', 'aria-label': `Custo equivalente por serviço e modelo, ${rotPer.toLowerCase()}` }, linhas.map((x, i) => {
+      const j = x[per];
+      const barra = h('i', { style: 'background:var(--s1)' });
+      largura(barra, `tok-bar:${per}:${x.servico}:${x.modelo}`, 100 * (j.custo_usd || 0) / maxC);
+      const dicaTxt = [`${x.titulo} · ${x.modelo_nome}`, `Chamadas: ${inteiro(j.chamadas)}`, `Entrada: ${inteiro(j.entrada)} tokens`,
+        `Lido do cache: ${inteiro(j.cache_lido)}`, `Escrito no cache: ${inteiro(j.cache_escrita)}`, `Saída: ${inteiro(j.saida)}`,
+        `Última chamada: ${quando(x.ultima)}`, j.sem_preco ? `${inteiro(j.sem_preco)} chamada(s) sem preço na tabela: o custo é no mínimo este` : ''].filter(Boolean).join('\n');
+      return h('div', { class: 'br-l', role: 'listitem', tabindex: '0', style: `--i:${i}`, 'data-dica': dicaTxt },
+        h('div', { class: 'br-nome' }, h('span', { text: x.titulo }), h('span', { class: 'tag', text: x.modelo_nome })),
+        h('div', { class: 'br-tr', 'aria-hidden': 'true' }, barra),
+        h('div', { class: 'br-v', text: `${j.sem_preco ? '≥ ' : ''}${fmtUsd(j.custo_usd)} · ${j.pct === null || j.pct === undefined ? '—' : pct(j.pct)}` }));
+    })) : null;
+    const linhaTab = (x) => {
+      const j = x[per];
+      return h('tr', null,
+        h('td', null, h('span', { text: x.titulo }), ' ', h('span', { class: 'tag', text: x.modelo_nome })),
+        h('td', { class: 'num dir', text: inteiro(j.chamadas) }), h('td', { class: 'num dir', text: fmtTok(j.entrada) }),
+        h('td', { class: 'num dir', text: fmtTok(j.cache_lido) }), h('td', { class: 'num dir', text: fmtTok(j.cache_escrita) }),
+        h('td', { class: 'num dir', text: fmtTok(j.saida) }), h('td', { class: 'num dir', text: (j.sem_preco ? '≥ ' : '') + fmtUsd(j.custo_usd) }),
+        h('td', { class: 'num dir', text: j.pct === null || j.pct === undefined ? '—' : pct(j.pct) }), h('td', { class: 'num dir', text: quando(x.ultima) }));
+    };
+    const cabT = ['Serviço e modelo', 'Chamadas', 'Entrada', 'Lido do cache', 'Escrito no cache', 'Saída', 'Custo equiv.', '% do custo', 'Última'];
+    const tabela = linhas.length ? detalhes('tok-tabela', 'Tabela completa (tokens por tipo)', 'tabela',
+      h('div', { class: 'cartao lista rolavel' }, h('table', null,
+        h('thead', null, h('tr', null, cabT.map((c, i) => h('th', { class: i ? 'dir' : null, text: c })))),
+        h('tbody', null, linhas.map(linhaTab))))) : null;
+    const rodape = h('p', { class: 'rodape-tok', text:
+      `Fonte: registros gravados pelos próprios bots com cliente.registrar_uso(), desde ${t.desde ? quando(t.desde) : '—'}. ` +
+      `Custo equivalente = tokens × preço da tabela (${t.precos_fonte || 'uso_api.precos no painel.json'}).` });
+    return [cab, notaSecao(d, 'uso', 'Consumo de API'), avisos, topo, barras ? h('div', { style: 'margin-top:12px' }, barras) : null, tabela, rodape];
+  }
+
+  // ---------- linha do tempo ----------
+  function renderTempo(d) {
+    const evs = d.eventos || [];
+    navContagem('sec-tempo', evs.length || null, null);
+    const cab = cabecalho('Linha do tempo', 'O que aconteceu nas últimas 48 h', evs.length || null, h('span', { text: 'mais recente primeiro' }));
+    if (!evs.length) return [cab, h('div', { class: 'cartao vazio' }, h('p', { text: 'Nada registrado nas últimas 48 horas.' }))];
+    const grupos = [];
+    for (const e of evs) {
+      const dt = parse(e.quando);
+      if (!dt) continue;
+      const nome = nomeDia(dt);
+      if (!grupos.length || grupos[grupos.length - 1].nome !== nome) grupos.push({ nome, itens: [] });
+      grupos[grupos.length - 1].itens.push(e);
+    }
+    let i = 0;
+    return [cab, h('div', { class: 'cartao tempo' }, grupos.map((g) => [
+      h('div', { class: 'dia', text: g.nome }),
+      g.itens.map((e) => h('div', { class: 'ev', style: `--i:${Math.min(i++, 14)}` },
+        h('span', { class: 'hora', text: hhmm(parse(e.quando)) }), h('span', { class: 'marca-ev' }, icone(e.nivel, 'ic-sm')),
+        h('span', { text: e.texto }), h('span', { class: 'orig', text: e.origem || '' }))),
+    ]))];
+  }
+
+  // ---------- montagem ----------
+  // Cada parte é desenhada isolada: um erro numa seção vira aviso NAQUELA seção (e na lista do topo), e as outras
+  // continuam atualizando. Devolve a lista do que falhou.
+  function render(d) {
+    const falhas = [];
+    const tentar = (nome, fn, aoFalhar) => {           // aoFalhar: marca a parte como velha no próprio lugar
+      try { fn(); return true; }
+      catch (e) {
+        console.error(`erro desenhando: ${nome}`, e);
+        falhas.push(`${nome} (${e && e.message ? e.message : e})`);
+        try { if (aoFalhar) aoFalhar(); } catch (e2) { /* o aviso não pode derrubar o resto */ }
+        return false;
+      }
+    };
+    const avisoEm = (id, nome) => () => document.getElementById(id).replaceChildren(
+      callout('aviso', `${nome}: esta parte não foi desenhada agora por um erro na página. As outras seguem atualizando.`));
+    const secao = (id, nome, fn) => tentar(nome, () => document.getElementById(id).replaceChildren(...fn()), avisoEm(id, nome));
+    try {
+      tentar('Cabeçalho', () => renderTopo(d), () => document.getElementById('problemas').replaceChildren(
+        h('li', null, icone('aviso', 'ic-sm'), h('span', { text: 'Este cabeçalho não foi atualizado agora por um erro na página.' }))));
+      tentar('Estado geral', () => marcarGeral(d), () => {
+        const g = document.getElementById('estado-geral');
+        g.style.setProperty('--cor', COR_STATUS.desconhecido);
+        g.replaceChildren(h('div', { class: 'orb' }, icone('desconhecido')), h('b', { text: 'Estado não atualizado' }), h('span', { text: 'erro na página' }));
+        definirTitulo(`${NOME} · erro na página`);
+        definirFavicon(COR_STATUS.desconhecido);
+      });
+      secao('c-kpis', 'Números do momento', () => renderKpis(d));
+      secao('c-infra', 'Infraestrutura', () => renderInfra(d));
+      tentar('Nota da infraestrutura', () => document.getElementById('c-infra-nota').replaceChildren(notaSecao(d, 'infra', 'Testes de infraestrutura') || ''));
+      // mapa que não atualizou não pode parecer vivo: pontos param, desenho esmaece e a legenda vira o aviso
+      const mapaOk = tentar('Mapa do sistema', () => Mapa.atualizar(d), () => Mapa.congelar(true));
+      document.getElementById('mapa').classList.toggle('velho', !mapaOk);
+      if (mapaOk) secao('c-mapa-leg', 'Legenda do mapa', () => legendaMapa(d));
+      else avisoEm('c-mapa-leg', 'Mapa do sistema (mostrando o último desenho)')();
+      secao('c-saude', 'Saúde 24 h', () => renderSaude(d).filter(Boolean));
+      secao('c-bots', 'Bots 24 h', () => renderBots(d).filter(Boolean));
+      secao('c-agenda', 'Tarefas e alertas', () => renderAgenda(d).filter(Boolean));
+      secao('c-uso', 'Consumo de API', () => renderUso(d).flat().filter(Boolean));
+      secao('c-tempo', 'Linha do tempo', () => renderTempo(d).filter(Boolean));
+      tentar('Rodapé', () => document.getElementById('c-rodape').replaceChildren(
+        h('span', { text: 'Só leitura: este painel não liga, não desliga e não altera nada. Para agir: supervisor.bat (status, reiniciar, parar, adicionar).'
+          + (d.demo ? ' Modo demonstração: PM2 simulado e estado sintético.' : '') }),
+        h('span', { text: `Atualiza a cada 10 s · histórico desde ${d.historico_desde ? quando(d.historico_desde) : 'agora'} · http://127.0.0.1:${d.porta}` })));
+      dica.style.display = 'none';
+      est.ultimoRender = Date.now();
+      navEspiar();                                     // as seções mudam de altura quando o conteúdo chega
+    } finally {
+      if (est.primeira) {                              // mesmo com erro: a entrada não pode se repetir a cada 10 s
+        est.primeira = false;
+        setTimeout(() => document.body.classList.remove('entrada'), 2800);
+        if (MOV) proximoQuadro(relogio);               // os anéis dos cartões enchem na primeira montagem
+      }
+    }
+    return falhas;
+  }
+
+  function relogio() {
+    const el = document.getElementById('atualizado');
+    if (est.ultimoOk) {
+      const off = document.body.classList.contains('offline');
+      // "atualizado" = quando a PÁGINA foi redesenhada (a consulta de fundo, com a janela escondida, não redesenha)
+      const seg = (Date.now() - (off ? est.ultimoOk : (est.ultimoRender || est.ultimoOk))) / 1000;
+      el.textContent = off ? `sem conexão · última resposta há ${duracao(seg)}` : `ao vivo · atualizado ${seg < 2 ? 'agora' : 'há ' + duracao(seg)}`;
+    }
+    for (const n of document.querySelectorAll('[data-rel]')) if (n.dataset.rel) n.textContent = rel(n.dataset.rel);
+    for (const a of document.querySelectorAll('svg.anel')) {
+      const desde = parse(a.getAttribute('data-desde'));
+      const maxS = +a.getAttribute('data-max') || 600;
+      const arco = a.querySelector('.arco');
+      const txt = a.querySelector('text');
+      const C = +arco.getAttribute('data-c');
+      const idade = desde ? Math.max(0, (agora() - desde) / 1000) : null;
+      const resta = idade === null ? 0 : Math.max(0, 1 - idade / maxS);
+      arco.style.strokeDashoffset = `${(C * (1 - resta)).toFixed(2)}px`;
+      arco.style.stroke = resta <= 0.2 ? 'var(--critical)' : resta <= 0.5 ? 'var(--warning)' : 'var(--cyan)';
+      txt.textContent = idade === null ? '—' : curto(idade);
+    }
+    Mapa.relogio();
+    const d = agora();
+    const hora = document.getElementById('hora');
+    hora.replaceChildren(document.createTextNode(`${dd(d.getHours())}:${dd(d.getMinutes())}`), h('small', { text: `:${dd(d.getSeconds())}` }));
+    document.getElementById('data').textContent = `${DIAS_LONGO[d.getDay()]}, ${dd(d.getDate())} de ${MESES[d.getMonth()]} · horário do servidor`;
+  }
+
+  let timer = null;
+  function agendar(ms) { clearTimeout(timer); timer = setTimeout(atualizar, ms); }
+  async function atualizar() {
+    // Janela escondida ou minimizada: consulta leve a cada 60 s só para o título, o ícone e a lateral (a barra de
+    // tarefas não pode dizer "tudo ok" com dado velho). O "?fundo=1" faz o painel.py NÃO contar isso como alguém
+    // olhando, então as coletas continuam no ritmo lento. Ao voltar a mostrar, consulta e redesenha tudo na hora.
+    const fundo = document.hidden;
+    const ctrl = new AbortController();
+    const prazo = setTimeout(() => ctrl.abort(), 8000);
+    let d = null;
+    try {
+      const r = await fetch(fundo ? '/api/status?fundo=1' : '/api/status', { cache: 'no-store', signal: ctrl.signal });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      d = await r.json();
+      if (!d || typeof d !== 'object') throw new Error('resposta vazia');
+      const srv = parse(d.agora);
+      est.offset = srv ? srv - Date.now() : 0;
+      est.dados = d;
+      est.ultimoOk = Date.now();
+      est.falhas = 0;
+      document.body.classList.remove('offline');
+      Mapa.congelar(false);
+    } catch (e) {
+      d = null;
+      est.falhas += 1;
+      if (est.falhas >= 2 || !est.ultimoOk) {
+        document.body.classList.add('offline');
+        Mapa.congelar(true);                           // dado velho não pode parecer vivo: os pontos param
+        document.getElementById('offline-desde').textContent = est.ultimoOk ? `desde ${hhmm(new Date(est.ultimoOk))}` : '';
+        marcarSemConexao();                            // lateral, título da janela e ícone também dizem "sem conexão"
+      }
+    } finally {
+      clearTimeout(prazo);
+    }
+    if (d && fundo) {
+      try { marcarGeral(d); } catch (e) { console.error('erro no estado geral (consulta de fundo)', e); }
+    } else if (d) {
+      const aviso = document.getElementById('erro-render');
+      let falhas;
+      try { falhas = render(d); }                      // erro ao desenhar não é "sem conexão": mostra o erro de verdade
+      catch (e) { console.error('erro desenhando o painel', e); falhas = [String(e && e.message ? e.message : e)]; }
+      aviso.textContent = falhas.length ? `Parte da página não foi desenhada: ${falhas.join('; ')}. Os dados chegaram; avise para corrigir.` : '';
+      aviso.hidden = !falhas.length;
+    }
+    relogio();
+    agendar(document.hidden ? FUNDO_MS : INTERVALO_MS);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('pausado', document.hidden);
+    if (!document.hidden) agendar(0);
+    Mapa.ligar();
+  });
+  setInterval(relogio, 1000);
+  relogio();
+  atualizar();
+})();
+</script>
+</body>
+</html>

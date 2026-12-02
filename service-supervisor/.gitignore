@@ -1,0 +1,5 @@
+# configuração real da máquina (copiada dos exemplos) fica fora do git
+config/servicos.json
+config/painel.json
+# estado de execução, se alguém apontar SUPERVISOR_RUNTIME para dentro do projeto
+runtime/

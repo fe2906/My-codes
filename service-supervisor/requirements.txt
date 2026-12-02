@@ -1,0 +1,2 @@
+# o código só usa a biblioteca padrão do Python (3.10+); isto é para rodar os testes
+pytest

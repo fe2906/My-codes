@@ -1,0 +1,155 @@
+# =============================================================================
+# risk-engine: configuração única, lida pelo Python (PyYAML) e pelo núcleo R
+# (parser mínimo em base R, R/config_yaml.R).
+#
+# Formato restrito para os dois lerem igual: mapas em bloco com 2 espaços,
+# escalares, listas inline [a, b], null e comentários com '#'.
+# Não use listas em bloco ("- item"), mapas inline ({a: 1}) nem '#' dentro de texto.
+# Caminhos relativos partem da pasta do projeto.
+# =============================================================================
+
+dados:
+  pasta: exemplos                   # entradas (todas sintéticas)
+  retornos: retornos.csv            # data + uma coluna de retorno diário por série
+  carteira: carteira.csv            # posições atuais: uma linha por carteira x ativo
+  nav: nav.csv                      # cota e PL diários por fundo
+  exposicoes: exposicoes_hist.csv   # agregados diários de exposição (controle de limites)
+  movimentacoes: movimentacoes.csv  # aplicações e resgates por cotista
+  tratamento_faltantes: proxy_beta  # zero | proxy_beta (zero subestima o risco em janelas longas)
+  serie_proxy: IDX_AMPLO            # benchmark usado pelo proxy_beta
+
+saida:
+  pasta: outputs
+
+# -----------------------------------------------------------------------------
+# Gerador de dados sintéticos (scripts/gerar_dados_sinteticos.py)
+# -----------------------------------------------------------------------------
+sinteticos:
+  seed: 21
+  n_dias: 3150                      # ~12,5 anos de pregões (a janela de stress mais longa usa 12)
+  data_final: "2026-06-30"
+  n_acoes: 20
+  df_t: 5                           # graus de liberdade da t multivariada (caudas pesadas)
+  prob_entrar_stress: 0.008         # cadeia de Markov de 2 regimes (calmo / stress)
+  prob_sair_stress: 0.04
+  mult_vol_stress: 2.0              # vol do regime de stress = 2x a do regime calmo
+  dias_ipo: 320                     # a última ação só tem histórico nos últimos N pregões
+  dias_nav: 1260                    # histórico de cota/PL/fluxos (5 anos)
+  pl_inicial_fundo_a: 450000000
+  pl_inicial_fundo_b: 180000000
+
+# -----------------------------------------------------------------------------
+# Risco de mercado (núcleo R; espelhado em Python para a paridade)
+# -----------------------------------------------------------------------------
+mercado:
+  dias_ano: 252
+  carteiras: [FUNDO_A, FUNDO_B, IDX_AMPLO]   # IDX_AMPLO: o próprio benchmark como carteira de 1 ativo
+  janela_vol: 90                    # VaR paramétrico, TE, betas e correlações
+  confianca_var: 0.95
+  benchmark_te: IDX_AMPLO           # tracking error = vol de (carteira - benchmark)
+  benchmarks: [IDX_AMPLO, IDX_SMALL, IDX_GLOBAL, USDBRL]
+  ewma_lambda: 0.94                 # um único lambda, usado de fato (ver README)
+  ewma_janela: 90
+  ewma_normalizar: true             # pesos somam 1 na janela finita
+  # cenários de ES: listas paralelas (janela em pregões, confiança). Os rótulos
+  # (es_1a_95, es_12a_99.966...) são gerados a partir destes números.
+  es_janelas: [90, 252, 504, 1764, 504, 1764, 3024]
+  es_confiancas: [0.95, 0.95, 0.95, 0.99, 0.999, 0.999, 0.99966]
+  piores_dias_n: 20
+  piores_dias_janela: 1764
+
+# -----------------------------------------------------------------------------
+# Risco de liquidez (núcleo R; espelhado em Python)
+# -----------------------------------------------------------------------------
+liquidez:
+  carteiras: [FUNDO_A, FUNDO_B, CONSOLIDADO]
+  consolidado: [FUNDO_A, FUNDO_B]   # posições somadas: os fundos disputam o mesmo volume
+  classes_acoes: [acao]
+  classes_liquidez_imediata: [etf_indice, futuro_indice, fx]   # liquidados no 1o dia
+  participacoes_adv: [0.25, 1.0]    # % do volume médio diário negociável por dia
+  participacao_curva: 0.25          # participação usada na curva de liquidação e na simulação de AUM
+  horizonte_max: 252
+  horizontes_resumo: [1, 5, 21, 63]
+  aum_inicio: 250000000             # grade de AUM simulados (escala a posição consolidada)
+  aum_fim: 5000000000
+  aum_passo: 250000000
+
+# -----------------------------------------------------------------------------
+# Extensões de cauda (Python)
+# -----------------------------------------------------------------------------
+cauda:
+  carteiras: [FUNDO_A, FUNDO_B]
+  evt_quantil_limiar: 0.90          # POT: limiar u = quantil 90% das perdas
+  evt_min_excedentes: 50
+  min_obs_cauda: 10                 # abaixo disso o ES histórico é marcado como pouco confiável
+
+# -----------------------------------------------------------------------------
+# Controle de limites (Python). Números ilustrativos, sem relação com nenhuma política real.
+# -----------------------------------------------------------------------------
+limites:
+  janela_vol: 90
+  ewma_lambda: 0.94
+  ewma_semente: 60                  # variância inicial = amostral dos primeiros N retornos
+  confianca_var: 0.95
+  janela_drawdown: 252              # null = desde o início (high-water mark)
+  dias_historico: 504               # pregões mostrados nos gráficos
+  classes_exposicao: [acao, etf_indice, futuro_indice]
+  grupos_netting:
+    hedge_indice: [ETF_IDX, FUT_IDX]   # netados entre si antes de entrar no gross
+  liquidez_participacao: 0.25
+  liquidez_horizonte: 5
+  fundos:
+    FUNDO_A: retorno_absoluto
+    FUNDO_B: direcional
+  perfis:
+    retorno_absoluto:
+      vol_max: 0.12
+      var_bps_max: 140
+      net_min: -0.20
+      net_max: 0.50
+      gross_min: null
+      gross_max: 1.80
+      drawdown_max: 0.10
+      drawdown_gatilho_stop: 0.07
+      liquidez_dias_max: 15
+      liquidez_pct_min: 0.60
+      stop:
+        var_bps_max: 90
+        net_max: 0.25
+        gross_max: 1.20
+    direcional:
+      vol_max: 0.22
+      var_bps_max: 230
+      net_min: 0.50
+      net_max: 1.10
+      gross_min: null
+      gross_max: 1.40
+      drawdown_max: 0.25
+      drawdown_gatilho_stop: 0.18
+      liquidez_dias_max: 10
+      liquidez_pct_min: 0.70
+      stop:
+        var_bps_max: 150
+        net_min: 0.30
+        net_max: 0.70
+  aprovacao:
+    justificadores: [gestor_1, gestor_2]
+    comite: [risco_1, risco_2, risco_3]
+    aprovacoes_necessarias: 2
+  arquivo_estado: outputs/estado_rompimentos.json
+
+# -----------------------------------------------------------------------------
+# Matriz de probabilidade de resgate, estilo ANBIMA (Python)
+# -----------------------------------------------------------------------------
+resgates:
+  fundo: FUNDO_B
+  vertices_du: [1, 2, 3, 4, 5, 21, 42, 63]
+  faixas_dias: [0, 5, 10, 20, 30, 60, 90, 180, 365]   # permanência; a última faixa é > 365
+  quantil_resgate: 0.95
+
+relatorio:
+  arquivo: relatorio.html
+  cenario_contribuicao_cauda: es_1a_95
+
+paridade:
+  tolerancia: 1.0e-9

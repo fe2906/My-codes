@@ -1,0 +1,28 @@
+# Parâmetros da demonstração:  python -m derivbr --config python/config.yaml
+# Caminhos relativos a ESTE arquivo.
+
+data_base: auto            # "auto" = último dia útil antes de hoje; ou "AAAA-MM-DD"
+
+curva:
+  fonte: b3                # b3 = TaxaSwap público da B3 (cache em data/b3); arquivo = CSV abaixo
+  tentativas: 5            # dias úteis para trás se o arquivo da data ainda não saiu (sai à noite)
+  vertices_b3: F           # F = vértices fixos (como no script R original); todos = fixos + móveis
+  pasta_cache: ../data/b3
+  timeout_s: 60
+  arquivo: ../exemplos/curva_pre_sintetica.csv   # usado se fonte = arquivo ou se a B3 falhar
+  metodo: flat_forward     # flat_forward (padrão de mercado) | spline
+
+di1:
+  n_contratos: 12
+
+opcoes:
+  arquivo: ../exemplos/opcoes_exemplo.csv
+
+superficie:
+  arquivo: ../exemplos/superficie_vol_sintetica.csv
+  smile_du: 63             # prazo usado no exemplo de vol por strike
+  smile_spot: 50.0
+  smile_strikes: [40, 45, 50, 55, 60]
+
+saida:
+  pasta: ../outputs/python

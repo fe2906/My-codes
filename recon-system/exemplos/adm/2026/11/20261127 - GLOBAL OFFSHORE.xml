@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<arquivoposicao_4_01>
+  <fundo>
+    <header>
+      <isin />
+      <cnpj>00000000000000</cnpj>
+      <nome>GLOBAL OFFSHORE FUND</nome>
+      <dtposicao>20261127</dtposicao>
+      <nomeadm>ADMINISTRADORA FICTICIA S.A.</nomeadm>
+      <cnpjadm>00000000000000</cnpjadm>
+      <nomegestor>GESTORA FICTICIA LTDA</nomegestor>
+      <cnpjgestor>00000000000000</cnpjgestor>
+      <nomecustodiante>CUSTODIANTE FICTICIO S.A.</nomecustodiante>
+      <cnpjcustodiante>00000000000000</cnpjcustodiante>
+      <valorcota>1.36719512</valorcota>
+      <quantidade>4100000.00000000</quantidade>
+      <patliq>5605500.00</patliq>
+      <valorativos>5623900.00</valorativos>
+      <valorreceber>0.00</valorreceber>
+      <valorpagar>18400.00</valorpagar>
+      <vlcotasemitir>0.00</vlcotasemitir>
+      <vlcotasresgatar>0.00</vlcotasresgatar>
+      <codanbid />
+      <tipofundo>OFFSHORE</tipofundo>
+      <nivelrsc />
+    </header>
+    <acoes>
+      <isin>USZZNOVA0014</isin>
+      <cusip />
+      <codativo>NOVA US</codativo>
+      <qtdisponivel>25000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>1532500.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>61.30000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>GBZZBRIX0012</isin>
+      <cusip />
+      <codativo>BRIX LN</codativo>
+      <qtdisponivel>40000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>207200.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>5.18000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>NLZZCODA0015</isin>
+      <cusip />
+      <codativo>CODA NA</codativo>
+      <qtdisponivel>12000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>537000.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>44.75000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>USZZDELT0019</isin>
+      <cusip />
+      <codativo>DELT US</codativo>
+      <qtdisponivel>8000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>1059200.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>132.40000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>USZZECHO0011</isin>
+      <cusip />
+      <codativo>ECHO US</codativo>
+      <qtdisponivel>5000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>138000.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>27.60000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <futuros>
+      <isin />
+      <ativo>NQ</ativo>
+      <cnpjcorretora>00000000000000</cnpjcorretora>
+      <serie>Z26</serie>
+      <quantidade>2.00000000</quantidade>
+      <vltotalpos>0.00</vltotalpos>
+      <tributos>0.00</tributos>
+      <dtvencimento>20261218</dtvencimento>
+      <vlajuste>1850.00</vlajuste>
+      <classeoperacao>C</classeoperacao>
+      <hedge>N</hedge>
+      <tphedge>0</tphedge>
+    </futuros>
+    <caixa>
+      <isininstituicao />
+      <tpconta>1</tpconta>
+      <saldo>2150000.00</saldo>
+      <nivelrsc />
+    </caixa>
+    <provisao>
+      <codprov>TXADM</codprov>
+      <credeb>D</credeb>
+      <dt>20261127</dt>
+      <valor>18400.00</valor>
+    </provisao>
+  </fundo>
+</arquivoposicao_4_01>

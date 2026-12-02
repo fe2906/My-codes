@@ -1,0 +1,69 @@
+{
+  "_leia": "Configuração do painel (só apresentação). QUAIS serviços existem vem do inventário: um serviço novo aparece sozinho. Aqui ficam nome curto, resumo, agenda, de quais fontes cada serviço depende (mapa do sistema), as sondas de infraestrutura, as tarefas agendadas esperadas e a tabela de preços do consumo de API. Copie para config/painel.json para personalizar.",
+
+  "porta": 8765,
+  "titulo": "Painel dos Serviços",
+  "subtitulo": "service-supervisor",
+
+  "servicos": {
+    "coletor-precos": {
+      "titulo": "Coletor de preços",
+      "resumo": "Lê cotações da fonte de preços a cada 30 s e grava em CSV.",
+      "agenda": "24h · a cada 30 s",
+      "depende_de": ["fonte_precos", "pasta_dados"]
+    },
+    "relatorio-diario": {
+      "titulo": "Relatório diário",
+      "resumo": "Às 18:00 consolida o dia e manda o resumo pelos canais de alerta.",
+      "agenda": "todo dia 18:00",
+      "depende_de": ["banco", "pasta_dados"],
+      "envia_mensagens": true,
+      "ultima_execucao": {"arquivo": "%SUPERVISOR_RUNTIME%\\exemplos\\relatorio_estado.json", "campo": "ultima_execucao"}
+    },
+    "job-instavel": {
+      "titulo": "Job instável (demonstração)",
+      "resumo": "Cai e trava de propósito: mostra o PM2 religando a queda e o vigia religando o travamento.",
+      "agenda": "24h",
+      "depende_de": ["pasta_dados"]
+    },
+    "supervisor-vigia": {
+      "titulo": "Vigia",
+      "resumo": "Confere todos os serviços a cada minuto, religa o que travar e entrega os alertas.",
+      "agenda": "a cada minuto · resumo diário 08:30"
+    },
+    "supervisor-painel": {
+      "titulo": "Painel",
+      "resumo": "Esta página. Só mostra: não liga nem desliga nada.",
+      "agenda": "24h · atualiza a cada 10 s"
+    }
+  },
+
+  "tarefas_pasta": "\\ServiceSupervisor\\",
+  "tarefas": {
+    "service-supervisor - guardiao": {"resumo": "Garante que o PM2, os serviços e o vigia estão de pé; inicia o que estiver faltando."}
+  },
+
+  "infra": [
+    {"id": "pasta_dados", "titulo": "Pasta de dados", "caminho": "%SUPERVISOR_RUNTIME%",
+     "falha": "sem a pasta os bots não gravam estado nem dados"},
+    {"id": "fonte_precos", "titulo": "Fonte de preços", "host": "127.0.0.1", "porta": 8798, "nivel_falha": "aviso",
+     "falha": "o coletor fica sem cotação nova (na demonstração esta porta é aberta para simular a API)"},
+    {"id": "banco", "titulo": "Banco de dados", "host": "127.0.0.1", "porta": 5432, "nivel_falha": "aviso",
+     "falha": "o relatório diário lê o banco; sem ele, usa o último dado bom"}
+  ],
+
+  "vpn": {
+    "padrao": "WireGuard|Wintun|TAP-Windows|OpenVPN",
+    "titulo": "VPN",
+    "detalhe": "VPN em túnel completo pode cortar o DNS interno, o drive de rede e o banco, e derrubar todos os bots"
+  },
+
+  "uso_api": {
+    "precos_fonte": "tabela FICTÍCIA de exemplo: troque pelos preços do seu provedor",
+    "modelos": {"modelo-grande": "Modelo grande", "modelo-rapido": "Modelo rápido"},
+    "precos": {
+      "modelo-grande": {"entrada": 3.0, "saida": 15.0, "cache_lido": 0.3, "cache_escrita": 3.75},
+      "modelo-rapido": {"entrada": 0.25, "saida": 1.25, "cache_lido": 0.03, "cache_escrita": 0.3}
+    }
+  }
+}

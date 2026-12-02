@@ -1,0 +1,85 @@
+# =============================================================================
+# Execução REAL: dados abertos da CVM + preços públicos do Yahoo Finance.
+# Todos os parâmetros do pipeline ficam aqui. Caminhos relativos partem da pasta do projeto.
+# Para a demonstração offline com dados sintéticos, use config/exemplo.yaml.
+# =============================================================================
+
+data_referencia: null            # "AAAA-MM-DD" fixa o "hoje" (execução reprodutível); null = data de hoje
+
+pastas:
+  dados: data                    # downloads da CVM, cache de preços e intermediários (parquet)
+  saida: saida                   # relatorio.html, carteiras_estimadas.csv, backtest.csv, execucao.log
+
+cvm:
+  origem: http                   # http (dados.cvm.gov.br) | local (pasta com os mesmos arquivos)
+  url_base: https://dados.cvm.gov.br/dados/FI
+  pasta_local: null              # usado só com origem: local
+  meses_cda: 14                  # meses de carteira (CDA) na janela; a divulgação tem defasagem de ~3 meses
+  meses_inf_diario: 24           # meses de cota diária na janela
+  meses_reprocessar: 4           # os N meses mais recentes são revalidados a cada execução (a CVM republica)
+  horas_revalidar: 12            # não revalida um arquivo baixado há menos de N horas
+  dias_cadastro: 7               # idade máxima do cadastro antes de baixar de novo
+  cadastro_legado: true          # baixa também o cad_fi.csv (completa gestor/administrador de fundos antigos)
+  timeout_s: 180
+  user_agent: "cvm-fund-holdings/1.0 (dados abertos CVM)"
+
+universo:
+  top_n: 200                     # maiores FIAs por PL
+  classificacao: "Ações"         # coluna Classificacao do registro_classe.csv
+  situacao: "Em Funcionamento Normal"
+  cnpjs: []                      # lista explícita de CNPJs (substitui o top N), ex.: ["00.000.000/0000-00"]
+
+carteiras:
+  # prefixos de TP_APLIC (bloco 4) tratados como ação na B3: ações (inclusive cedidas em empréstimo), units, BDRs
+  tipos_aplicacao_b3: ["Ações", "Certificado ou recibo de depósito de valores mobiliários", "Brazilian Depository Receipt"]
+  # TP_ATIVO (bloco 7, exterior) tratados como ação
+  tipos_ativo_exterior: ["Ação ordinária", "Ação preferencial", "Depository Receipt no Exterior(DR)"]
+  # código de país da CDA -> país no ticker "SÍMBOLO PAÍS" (para símbolos informados sem país)
+  paises_exterior: {USA: US, GBR: LN, CAN: CN, CHE: SW, HKG: HK, DEU: GR, FRA: FP, JPN: JP}
+  # bolsas específicas que viram o país (unifica "HSY UN" e "HSY US")
+  equivalencias_bolsa: {UN: US, UW: US, UQ: US, UR: US, UA: US, UP: US, UV: US}
+  profundidade_fic: 3            # níveis de FIC -> fundo investido percorridos no look-through
+
+precos:
+  fonte: yahoo                   # yahoo (público, exige yfinance) | csv (arquivo próprio, ver exemplos/README.md)
+  arquivo_csv: null              # usado só com fonte: csv
+  dias_historico: 540            # janela mínima de preços (estendida até a carteira mais antiga)
+  dias_validade_cache: 1         # rebaixa o ticker se o cache tiver mais de N dias e não cobrir a janela
+  yahoo:
+    sufixo_b3: ".SA"
+    sufixos_pais: {US: "", LN: ".L", CN: ".TO", SW: ".SW", HK: ".HK", GR: ".DE", FP: ".PA", JP: ".T"}
+    ajustar_proventos: true      # preço ajustado por dividendos/desdobramentos (a cota incorpora proventos)
+    lote: 50                     # tickers por requisição
+
+estimador:
+  lambda_ridge: 1.0              # penalidade ||w - w0||² (puxa para a carteira divulgada)
+  escala_lambda: absoluta        # absoluta (original) | relativa (lambda × variância média dos retornos)
+  min_obs_cota: 10               # mínimo de cotas desde a última carteira para tentar a regressão
+  min_datas_comuns: 10           # mínimo de datas com cota e preço
+  cobertura_min_preco: 0.80      # fração mínima de dias com preço para o ativo entrar na regressão
+  min_obs_absoluto: 8            # observações mínimas ...
+  ativos_por_obs: 3              # ... e pelo menos (n_ativos / 3) observações
+  limiar_delta: 0.010            # variação de peso abaixo de 1 pp volta ao peso divulgado
+  max_iter: 200                  # SLSQP
+  ftol: 1.0e-9
+  confianca:                     # peso do modelo (alpha) em função do R² do ajuste
+    r2_min: 0.50                 # abaixo: sem sinal, alpha = 0
+    r2_max: 0.97                 # acima: sobreajuste, alpha = 0
+    r2_centro: 0.75              # máximo da parábola
+    r2_largura: 0.15             # alpha = 0 a ±0,15 do centro
+    alpha_max: 0.10              # o modelo nunca responde por mais de 10% da estimativa
+    alpha_min: 0.01              # alpha menor que isso é tratado como 0
+
+backtest:
+  ativo: true
+  min_carteiras: 3               # fundos com menos carteiras na janela ficam fora
+  limiar_movimento: 0.005        # |Δ real| acima de 0,5 pp conta como movimento relevante
+  top_k: 5                       # precisão top-k dos maiores |Δ|
+
+relatorio:
+  titulo: "Carteiras estimadas de fundos de ações"
+  ranking_melhores: 50
+  ranking_piores: 20
+  limiar_delta_pp: 0.05          # aba "por ativo": só lista fundos com |Δ| acima disso
+  max_linhas_ativo: 15
+  max_detentores: 20

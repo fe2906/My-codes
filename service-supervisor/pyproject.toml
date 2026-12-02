@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "service-supervisor"
+version = "1.0.0"
+description = "Mantém bots Python ligados 24h no Windows: PM2 + vigia de batimentos + guardião + painel local"
+requires-python = ">=3.10"
+dependencies = []          # só biblioteca padrão (o PM2/Node.js é pré-requisito à parte)
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+supervisor = "supervisor_servicos.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+supervisor_servicos = ["painel/index.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 130

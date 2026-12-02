@@ -1,0 +1,77 @@
+# =============================================================================================
+#  Recon System - configuração de EXEMPLO (aponta para os dados sintéticos de exemplos/)
+#
+#  Para customizar, copie para config/config.yaml (ignorado pelo git). Sem config.yaml, o sistema
+#  usa este arquivo. Também dá para apontar outro arquivo com a variável de ambiente RECON_CONFIG.
+#  Caminhos relativos são resolvidos a partir da raiz do projeto.
+#
+#  Credenciais NUNCA ficam aqui: o adapter REST lê URL e token de variáveis de ambiente
+#  (nomes configuráveis em broker_api_rest).
+# =============================================================================================
+
+servidor:
+  host: 127.0.0.1
+  porta: 8780
+
+# Data padrão da tela. Vazio = D-1 (último dia útil antes de hoje, pelo calendário de feriados).
+# No exemplo, fixa no dia com quebras propositais (o dia 2026-11-27 é o "dia limpo").
+data_padrao: 2026-11-30
+
+caminhos:
+  carteiras_xml: exemplos/adm            # <raiz>/<AAAA>/<MM>/<AAAAMMDD> - <arquivo_xml>.xml
+  broker_api_mock: exemplos/broker_api   # <conta>_<AAAAMMDD>.json (respostas gravadas da API)
+  extratos_ibkr: exemplos/ibkr           # <raiz>/<AAAA>/<conta>_<AAAAMMDD>.csv
+  banco_sqlite: data/sistema_interno.db  # criado por: python scripts/seed_banco.py
+  log: logs/recon.log
+
+tolerancias:
+  quantidade: 0.5       # ações inteiras: diferença de 1 ação já é quebra
+  valor_abs: 1.0        # na moeda do fundo
+  valor_rel: 0.001      # 0,1% do financeiro do ADM (vale o maior dos dois limites)
+
+# Adapter REST genérico (fundos com broker: api_rest). Nenhum fundo do exemplo usa.
+broker_api_rest:
+  url_base_env: RECON_BROKER_URL     # NOME da variável de ambiente com a URL base
+  token_env: RECON_BROKER_TOKEN      # NOME da variável de ambiente com o token Bearer
+  endpoints:
+    custodia: /positions/custody
+    aluguel: /positions/lending
+  itens_por_pagina: 500
+  timeout_s: 90
+  aceitar_posicao_corrente: false    # true = sem posição histórica na data, usa a atual (com aviso)
+  campos: {}                         # renomeia campos se o layout da API for outro (ver broker_api.py)
+
+# Registro de fundos: o de-para entre as fontes
+fundos:
+  ALFA:
+    nome: FUNDO ALFA MASTER FIM
+    arquivo_xml: FUNDO ALFA MASTER   # nome do XML do administrador
+    entidade: Alfa Master            # entidade no sistema interno
+    broker: api_mock                 # api_mock | api_rest | ibkr_csv
+    conta_broker: "000001"
+    moeda: BRL
+    domestico: true
+    grupos_acao: [Equity]            # o look-through offshore (Swap) fica fora do book de ações
+    cota_offshore:                   # o master detém cotas do fundo offshore (linha <cotas> do XML)
+      isin: KYZZGLOBL012
+      entidade: Global Offshore
+
+  BETA:
+    nome: FUNDO BETA ACOES FIA
+    arquivo_xml: FUNDO BETA ACOES
+    entidade: Beta Acoes
+    broker: api_mock
+    conta_broker: "000002"
+    moeda: BRL
+    domestico: true
+    grupos_acao: [Equity, Swap]      # o sistema registra parte das ações como Swap
+
+  GLOBAL:
+    nome: GLOBAL OFFSHORE FUND
+    arquivo_xml: GLOBAL OFFSHORE
+    entidade: Global Offshore
+    broker: ibkr_csv                 # extrato da corretora: casa só por ISIN
+    conta_broker: U9999001
+    moeda: USD
+    domestico: false
+    grupos_acao: [Swap, Equity]      # exposição via total return swap no sistema

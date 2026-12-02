@@ -1,0 +1,30 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"November 27, 2026"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,GLOBAL OFFSHORE FUND (SINTETICO)
+Account Information,Data,Account,U9999001
+Account Information,Data,Base Currency,USD
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,,2131600.00,0,2131600.00,
+Net Asset Value,Data,Stock,,3473900.00,0,3473900.00,
+Net Asset Value,Data,Total,,5605500.00,0,5605500.00,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,USD,NOVA,25000,1,61.3000,1532500.00,61.3000,1532500.00,0,
+Open Positions,Data,Summary,Stocks,GBP,BRIXl,40000,1,4.0787,163149.61,4.0787,163149.61,0,
+Open Positions,Data,Summary,Stocks,EUR,CODA,12000,1,41.4352,497222.22,41.4352,497222.22,0,
+Open Positions,Data,Summary,Stocks,USD,DELT,8000,1,132.4000,1059200.00,132.4000,1059200.00,0,
+Open Positions,Data,Summary,Stocks,USD,ECHO,5000,1,27.6000,138000.00,27.6000,138000.00,0,
+Open Positions,Total,,Stocks,USD,,,,,,,3473900.00,0,
+Net Stock Position Summary,Header,Asset Category,Currency,Symbol,Description,Shares at IB,Shares Borrowed,Shares Lent,Net Shares
+Net Stock Position Summary,Data,Stocks,USD,NOVA,NOVA DYNAMICS INC,25000,0,0,25000
+Net Stock Position Summary,Data,Stocks,GBP,BRIXl,BRIX MATERIALS PLC,40000,0,0,40000
+Net Stock Position Summary,Data,Stocks,EUR,CODA,CODA SYSTEMS NV,12000,0,0,12000
+Net Stock Position Summary,Data,Stocks,USD,DELT,DELTA ROBOTICS CORP,8000,0,0,8000
+Net Stock Position Summary,Data,Stocks,USD,ECHO,ECHO HEALTH INC,5000,0,0,5000
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,NOVA,NOVA DYNAMICS INC,900001,USZZNOVA0014,SMART,1,COMMON,
+Financial Instrument Information,Data,Stocks,BRIX,BRIX MATERIALS PLC,900002,GBZZBRIX0012,SMART,1,COMMON,
+Financial Instrument Information,Data,Stocks,CODA,CODA SYSTEMS NV,900003,NLZZCODA0015,SMART,1,COMMON,
+Financial Instrument Information,Data,Stocks,DELT,DELTA ROBOTICS CORP,900004,USZZDELT0019,SMART,1,COMMON,
+Financial Instrument Information,Data,Stocks,ECHO,ECHO HEALTH INC,900005,USZZECHO0011,SMART,1,COMMON,

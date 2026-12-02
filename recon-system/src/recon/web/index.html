@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recon System</title>
+<link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div class="name">Recon System<small>Back Office</small></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">Operações</div>
+      <a class="active" data-view="recon"><span class="ico">&#9878;</span> Conciliação</a>
+      <div class="nav-group">Fontes</div>
+      <div class="legend"><b>ADM</b> XML ANBIMA 4.01 do administrador</div>
+      <div class="legend"><b>Sistema</b> banco do sistema interno</div>
+      <div class="legend"><b>Broker</b> API de posições ou extrato CSV</div>
+    </nav>
+    <div class="side-foot">
+      Recon System v1.0 &middot; dados sintéticos<br>
+      <span id="foot-status">conectando...</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1>Conciliação de Carteiras &mdash; D-1</h1>
+        <div class="sub">Administrador &times; Sistema interno &times; Broker</div>
+      </div>
+      <div class="controls">
+        <div class="field">
+          <label for="fund">Fundo</label>
+          <select id="fund"></select>
+        </div>
+        <div class="field">
+          <label for="date">Data</label>
+          <input type="date" id="date">
+        </div>
+        <button class="btn" id="run">&#9654; Conciliar</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="placeholder">
+        <div>
+          <div class="big">&#9878;</div>
+          Selecione o fundo e a data e clique em <b>Conciliar</b>.
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<arquivoposicao_4_01>
+  <fundo>
+    <header>
+      <isin />
+      <cnpj>00000000000000</cnpj>
+      <nome>FUNDO BETA ACOES FIA</nome>
+      <dtposicao>20261130</dtposicao>
+      <nomeadm>ADMINISTRADORA FICTICIA S.A.</nomeadm>
+      <cnpjadm>00000000000000</cnpjadm>
+      <nomegestor>GESTORA FICTICIA LTDA</nomegestor>
+      <cnpjgestor>00000000000000</cnpjgestor>
+      <nomecustodiante>CUSTODIANTE FICTICIO S.A.</nomecustodiante>
+      <cnpjcustodiante>00000000000000</cnpjcustodiante>
+      <valorcota>1.11930492</valorcota>
+      <quantidade>5800000.00000000</quantidade>
+      <patliq>6491968.52</patliq>
+      <valorativos>6498818.52</valorativos>
+      <valorreceber>0.00</valorreceber>
+      <valorpagar>6850.00</valorpagar>
+      <vlcotasemitir>0.00</vlcotasemitir>
+      <vlcotasresgatar>0.00</vlcotasresgatar>
+      <codanbid />
+      <tipofundo>FIM</tipofundo>
+      <nivelrsc />
+    </header>
+    <titpublico>
+      <isin>BRSTNZZLFT15</isin>
+      <codativo>210100</codativo>
+      <cusip />
+      <dtemissao />
+      <dtoperacao />
+      <dtvencimento>20290301</dtvencimento>
+      <qtdisponivel>150.00000000</qtdisponivel>
+      <qtgarantia>0.00000000</qtgarantia>
+      <depgar>0</depgar>
+      <pucompra>17850.12345600</pucompra>
+      <puvencimento>0.00000000</puvencimento>
+      <puposicao>17850.12345600</puposicao>
+      <puemissao>0.00000000</puemissao>
+      <principal>2677518.52</principal>
+      <tributos>0.00</tributos>
+      <valorfindisp>2677518.52</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <coupom>0.00</coupom>
+      <indexador>SELIC</indexador>
+      <percindex>100.00</percindex>
+      <caracteristica>N</caracteristica>
+      <percprovcred>0.00</percprovcred>
+      <classeoperacao>C</classeoperacao>
+      <idinternoativo />
+      <nivelrsc />
+    </titpublico>
+    <acoes>
+      <isin>BRMOLAACNOR8</isin>
+      <cusip />
+      <codativo>MOLA3</codativo>
+      <qtdisponivel>40000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>1352000.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>33.80000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>BRNIMBACNOR4</isin>
+      <cusip />
+      <codativo>NIMB3</codativo>
+      <qtdisponivel>90000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>1030500.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>11.45000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>BRORCAACNPR3</isin>
+      <cusip />
+      <codativo>ORCA4</codativo>
+      <qtdisponivel>55000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>1325500.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>24.10000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>C</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <acoes>
+      <isin>BRPUMAACNOR6</isin>
+      <cusip />
+      <codativo>PUMA3</codativo>
+      <qtdisponivel>20000.00000000</qtdisponivel>
+      <lote>1</lote>
+      <qtgarantia>0.00000000</qtgarantia>
+      <valorfindisp>399000.00</valorfindisp>
+      <valorfinemgar>0.00</valorfinemgar>
+      <tributos>0.00</tributos>
+      <puposicao>19.95000000</puposicao>
+      <percprovcred>0.00</percprovcred>
+      <tpconta>1</tpconta>
+      <classeoperacao>T</classeoperacao>
+      <dtvencalug />
+      <txalug>0.00</txalug>
+      <cnpjinter />
+    </acoes>
+    <caixa>
+      <isininstituicao />
+      <tpconta>1</tpconta>
+      <saldo>512300.00</saldo>
+      <nivelrsc />
+    </caixa>
+    <provisao>
+      <codprov>TXADM</codprov>
+      <credeb>D</credeb>
+      <dt>20261130</dt>
+      <valor>6850.00</valor>
+    </provisao>
+  </fundo>
+</arquivoposicao_4_01>

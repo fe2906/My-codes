@@ -1,0 +1,36 @@
+# =============================================================================
+# Demonstração OFFLINE com dados SINTÉTICOS (gerados por scripts/gerar_exemplo_sintetico.py).
+# Mesmo esquema de config/config.yaml (lá estão todos os parâmetros comentados); aqui só o que muda.
+# Os fundos, CNPJs, tickers e preços são fictícios: o resultado não diz nada sobre fundos reais.
+# =============================================================================
+
+data_referencia: "2025-06-30"    # o exemplo termina nesta data
+
+pastas:
+  dados: data/exemplo
+  saida: saida/exemplo
+
+cvm:
+  origem: local                  # lê os zips do espelho sintético, no mesmo layout do site da CVM
+  pasta_local: exemplos/cvm
+  meses_cda: 12
+  meses_inf_diario: 14
+  cadastro_legado: false
+
+universo:
+  top_n: 20
+
+precos:
+  fonte: csv
+  arquivo_csv: exemplos/precos_sinteticos.csv
+
+estimador:
+  # No exemplo o "lambda" é relativo (em unidades da variância dos retornos), para que a regressão tenha
+  # força suficiente para aparecer no relatório. A config real mantém a calibração conservadora do original.
+  escala_lambda: relativa
+  lambda_ridge: 0.5
+  confianca:
+    alpha_max: 0.5
+
+relatorio:
+  titulo: "Carteiras estimadas (exemplo sintético)"

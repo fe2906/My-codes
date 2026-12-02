@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITULO__</title>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --borda:#2a2e38; --texto:#e6e6e6; --sub:#8a8f99; --azul:#5b9bd5;
+          --pos:#4caf50; --neg:#f44336; --alerta:#ffb74d; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--texto); }
+  header { padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--borda); display: flex;
+           justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header .meta { font-size: 12px; color: var(--sub); }
+  .tabs { display: flex; background: var(--card); padding: 0 20px; border-bottom: 1px solid var(--borda); }
+  .tab { padding: 12px 18px; cursor: pointer; border-bottom: 2px solid transparent; color: #aaa; font-size: 14px; }
+  .tab.active { color: #fff; border-bottom-color: var(--azul); }
+  .tabpanel { display: none; padding: 18px 24px; }
+  .tabpanel.active { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--borda); border-radius: 6px; padding: 14px; min-width: 0; }
+  .card h3 { margin: 0 0 10px 0; font-size: 13px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: .5px; }
+  .card .sub { font-size: 11px; color: var(--sub); margin-top: -6px; margin-bottom: 8px; }
+  table.dataTable { background: transparent !important; color: var(--texto); width: 100% !important; font-size: 12px; }
+  table.dataTable thead th { background: var(--borda); color: #fff; border: none; }
+  table.dataTable tbody td { border-color: var(--borda); }
+  table.dataTable tbody tr { background: transparent !important; }
+  table.dataTable tbody tr:hover { background: #232730 !important; }
+  .dataTables_wrapper { color: #aaa; font-size: 12px; }
+  .dataTables_wrapper .dataTables_filter input, .dataTables_wrapper .dataTables_length select {
+    background: var(--card); color: var(--texto); border: 1px solid var(--borda); }
+  .pos { color: var(--pos); } .neg { color: var(--neg); } .cinza { color: var(--sub); }
+  .stats { display: flex; gap: 20px; margin-top: 10px; font-size: 12px; color: #aaa; flex-wrap: wrap; }
+  .stats b { color: #fff; }
+  .chart { height: 380px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 8px; }
+  .kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 6px; padding: 14px; }
+  .kpi .v { font-size: 22px; font-weight: 700; }
+  .kpi .l { font-size: 11px; color: var(--sub); text-transform: uppercase; margin-bottom: 4px; }
+  .kpi.bom .v { color: var(--pos); } .kpi.ruim .v { color: var(--neg); }
+  .aviso { background: #2a1f00; border: 1px solid #5d4500; padding: 10px; border-radius: 5px; margin-top: 12px; font-size: 12px; }
+  .aviso b { color: var(--alerta); }
+  .info { background: #0e2530; border: 1px solid #1d5570; padding: 10px; border-radius: 5px; margin-bottom: 12px; font-size: 12px; line-height: 1.5; }
+  .info b { color: var(--azul); }
+  .ta { position: relative; display: inline-block; vertical-align: top; }
+  .ta input { padding: 8px 12px; background: var(--card); color: var(--texto); border: 1px solid var(--borda);
+              border-radius: 4px; width: min(460px, 86vw); font-size: 13px; }
+  .ta input:focus { outline: none; border-color: var(--azul); }
+  .ta .limpar { position: absolute; right: 8px; top: 7px; color: #666; cursor: pointer; font-size: 16px; user-select: none; }
+  .ta .dd { position: absolute; left: 0; top: 100%; width: 100%; background: var(--card); border: 1px solid var(--borda);
+            border-radius: 4px; max-height: 360px; overflow-y: auto; display: none; z-index: 100; margin-top: 2px; }
+  .ta .dd.open { display: block; }
+  .ta .dd .item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #232730; font-size: 13px; }
+  .ta .dd .item:hover, .ta .dd .item.hl { background: var(--borda); }
+  .ta .dd .item .sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .ta .dd .item mark { background: var(--azul); color: #fff; padding: 0; }
+  .lbl { font-size: 11px; color: var(--sub); text-transform: uppercase; margin-bottom: 4px; letter-spacing: .5px; }
+  .controles { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+  .selo { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .selo.ok { background: #1b3a1f; color: var(--pos); } .selo.med { background: #3a2e15; color: var(--alerta); }
+  .selo.ruim { background: #3a1818; color: var(--neg); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo"></h1>
+  <div class="meta" id="meta"></div>
+</header>
+<div class="tabs">
+  <div class="tab active" data-tab="t1">Por fundo</div>
+  <div class="tab" data-tab="t2">Por ativo</div>
+  <div class="tab" data-tab="t3">Backtest</div>
+</div>
+
+<div class="tabpanel active" id="t1">
+  <div class="controles">
+    <div><div class="lbl">Filtrar por gestora</div><div class="ta"><input id="inGestor" placeholder="nome da gestora..."><span class="limpar" data-for="inGestor">&times;</span><div class="dd" id="ddGestor"></div></div></div>
+    <div><div class="lbl">Fundo</div><div class="ta"><input id="inFundo" placeholder="nome ou CNPJ do fundo..."><span class="limpar" data-for="inFundo">&times;</span><div class="dd" id="ddFundo"></div></div></div>
+  </div>
+  <div class="stats" id="statsFundo"></div>
+  <div id="avisos"></div>
+  <div class="grid">
+    <div class="card"><h3>Carteira anterior (divulgada)</h3><div class="sub" id="subAnt"></div><table id="tblAnt" class="display"></table></div>
+    <div class="card"><h3>Última carteira divulgada</h3><div class="sub" id="subAtual"></div><table id="tblAtual" class="display"></table></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Carteira estimada &mdash; &Delta; vs. última divulgada</h3><div class="sub" id="subEst"></div><table id="tblEst" class="display"></table></div>
+    <div class="card"><h3>Maiores &Delta; estimados (pp)</h3><div class="sub" id="subGraf"></div><div id="grafDelta" class="chart"></div></div>
+  </div>
+</div>
+
+<div class="tabpanel" id="t2">
+  <div class="controles">
+    <div><div class="lbl">Ativo</div><div class="ta"><input id="inAtivo" placeholder="ticker, ex.: PETR4"><span class="limpar" data-for="inAtivo">&times;</span><div class="dd" id="ddAtivo"></div></div></div>
+  </div>
+  <div class="stats" id="statsAtivo"></div>
+  <div class="grid">
+    <div class="card"><h3>Fundos que mais aumentaram (estimado)</h3><table id="tblAum" class="display"></table></div>
+    <div class="card"><h3>Fundos que mais reduziram (estimado)</h3><table id="tblRed" class="display"></table></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Maiores detentores estimados (R$)</h3><table id="tblDet" class="display"></table></div>
+    <div class="card"><h3>Distribuição de &Delta; entre os fundos</h3><div id="grafAtivo" class="chart"></div></div>
+  </div>
+</div>
+
+<div class="tabpanel" id="t3">
+  <div id="btVazio" style="display:none;">Sem backtest: rode o pipeline com a etapa <code>backtest</code>.</div>
+  <div id="btConteudo">
+    <div class="info">
+      <b>Como ler:</b> o backtest parte de cada carteira divulgada, estima a do mês seguinte só com cotas e preços
+      do intervalo e compara com a carteira que o fundo de fato divulgou. A referência é o <b>naïve</b>
+      (repetir a carteira anterior). Em janelas mensais a regressão tem poucas observações para muitos ativos,
+      então o estimador é conservador por construção: só se afasta da carteira divulgada quando o ajuste é
+      plausível, e pouco. Acerto de direção e precisão top-k só são calculados quando o modelo prevê alguma
+      variação; a <b>cobertura</b> mostra com que frequência isso acontece. Use as estimativas como indício, não como verdade.
+    </div>
+    <div class="kpis" id="btKpis"></div>
+    <div class="grid">
+      <div class="card"><h3>Erro absoluto médio de peso (MAE)</h3><div id="histMae" class="chart"></div></div>
+      <div class="card"><h3>Ganho vs. naïve (MAE naïve &minus; MAE modelo)</h3><div id="histGanho" class="chart"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Acerto de direção (movimentos previstos)</h3><div id="histDir" class="chart"></div></div>
+      <div class="card"><h3>Correlação &Delta; estimado &times; &Delta; real</h3><div id="histCorr" class="chart"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px;"><h3>Série temporal por data-alvo</h3><div id="grafTs" class="chart"></div></div>
+    <div class="grid">
+      <div class="card"><h3>Melhores fundos (ganho médio vs. naïve)</h3><table id="tblBtTop" class="display"></table></div>
+      <div class="card"><h3>Piores fundos</h3><table id="tblBtPior" class="display"></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const D = /*__DADOS__*/null;
+const FUNDOS = D.lista_fundos, ATIVOS = D.lista_ativos, GESTORES = D.gestores;
+const DF = D.fundos, DA = D.ativos, BT = D.backtest;
+
+// ---------- formatação (todo texto vindo dos dados passa por esc antes de ir para o HTML) ----------
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pct(x, d) { return x == null ? '' : (x * 100).toFixed(d == null ? 2 : d) + '%'; }
+function pp(x) { if (x == null) return ''; const c = x > 0 ? 'pos' : (x < 0 ? 'neg' : 'cinza');
+  return '<span class="' + c + '">' + (x > 0 ? '+' : '') + x.toFixed(2) + ' pp</span>'; }
+function brl(x) { if (x == null) return ''; const a = Math.abs(x);
+  return 'R$ ' + (a >= 1e9 ? (x / 1e9).toFixed(2) + ' bi' : a >= 1e6 ? (x / 1e6).toFixed(2) + ' mi' : (x / 1e3).toFixed(0) + ' mil'); }
+function brlCor(x) { if (x == null) return ''; return '<span class="' + (x > 0 ? 'pos' : x < 0 ? 'neg' : '') + '">' + brl(x) + '</span>'; }
+function seloAtraso(d) { if (d == null) return ''; let c = 'ok'; if (d > 60) c = 'med'; if (d > 120) c = 'ruim';
+  return '<span class="selo ' + c + '">' + d + ' dias de defasagem</span>'; }
+function semAcento(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function destacar(texto, q) {
+  const t = esc(texto); if (!q) return t;
+  const i = semAcento(texto).indexOf(q); if (i < 0) return t;
+  return esc(texto.slice(0, i)) + '<mark>' + esc(texto.slice(i, i + q.length)) + '</mark>' + esc(texto.slice(i + q.length));
+}
+const txt = $.fn.dataTable.render.text();
+const LAYOUT = { paper_bgcolor: '#1a1d24', plot_bgcolor: '#1a1d24', font: {color: '#e6e6e6'},
+                 margin: {l: 60, r: 20, t: 20, b: 40}, xaxis: {gridcolor: '#2a2e38'}, yaxis: {gridcolor: '#2a2e38'} };
+const SEM_BARRA = {displayModeBar: false, responsive: true};
+
+document.getElementById('titulo').textContent = D.titulo;
+document.getElementById('meta').textContent = 'Data de referência ' + D.data_referencia + ' · gerado em ' + D.gerado_em +
+  ' · ' + FUNDOS.length + ' fundos · ' + ATIVOS.length + ' ativos · ' + GESTORES.length + ' gestoras';
+
+// ---------- caixa de busca com sugestões ----------
+class Busca {
+  constructor(idInput, idDd, itens, render, aoEscolher) {
+    this.input = document.getElementById(idInput); this.dd = document.getElementById(idDd);
+    this.itens = itens; this.render = render; this.aoEscolher = aoEscolher; this.hl = 0; this.filtrados = [];
+    this.input.addEventListener('input', () => this.filtrar());
+    this.input.addEventListener('focus', () => this.filtrar());
+    this.input.addEventListener('keydown', e => this.tecla(e));
+    document.addEventListener('click', e => { if (!this.dd.contains(e.target) && e.target !== this.input) this.dd.classList.remove('open'); });
+  }
+  filtrar() {
+    const q = semAcento(this.input.value);
+    this.filtrados = q ? this.itens.filter(i => semAcento(i._busca).includes(q)).slice(0, 200) : this.itens.slice(0, 50);
+    this.dd.innerHTML = this.filtrados.map((it, k) => '<div class="item' + (k === 0 ? ' hl' : '') + '" data-k="' + k + '">' + this.render(it, q) + '</div>').join('');
+    this.hl = 0;
+    this.dd.querySelectorAll('.item').forEach(el => el.addEventListener('mousedown', e => { e.preventDefault(); this.escolher(this.filtrados[+el.dataset.k]); }));
+    this.dd.classList.toggle('open', this.filtrados.length > 0);
+  }
+  tecla(e) {
+    if (!this.filtrados.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); this.mover(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); this.mover(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); this.escolher(this.filtrados[this.hl]); }
+    else if (e.key === 'Escape') { this.dd.classList.remove('open'); }
+  }
+  mover(d) {
+    this.hl = Math.max(0, Math.min(this.filtrados.length - 1, this.hl + d));
+    const els = this.dd.querySelectorAll('.item'); els.forEach(el => el.classList.remove('hl'));
+    if (els[this.hl]) { els[this.hl].classList.add('hl'); els[this.hl].scrollIntoView({block: 'nearest'}); }
+  }
+  escolher(it) { if (!it) return; this.input.value = it._rotulo; this.dd.classList.remove('open'); this.aoEscolher(it); }
+}
+
+let filtroGestor = null, buscaFundo;
+const tabelas = {};
+function tabela(id, dados, colunas, ordem, n) {
+  if (tabelas[id]) tabelas[id].destroy();
+  $('#' + id).empty();
+  tabelas[id] = $('#' + id).DataTable({data: dados, columns: colunas, order: ordem, pageLength: n || 10, autoWidth: false});
+}
+function itensFundo(cnpjs) {
+  return FUNDOS.filter(f => !cnpjs || cnpjs.includes(f.cnpj)).map(f => ({...f, _rotulo: f.nome, _busca: f.nome + ' ' + (f.gestor || '') + ' ' + f.cnpj}));
+}
+
+document.querySelectorAll('.limpar').forEach(el => el.addEventListener('click', () => {
+  const inp = document.getElementById(el.dataset.for); inp.value = ''; inp.dispatchEvent(new Event('input'));
+  if (el.dataset.for === 'inGestor') { filtroGestor = null; buscaFundo.itens = itensFundo(null); }
+}));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tabpanel').forEach(x => x.classList.remove('active'));
+  t.classList.add('active'); document.getElementById(t.dataset.tab).classList.add('active');
+  if (t.dataset.tab === 't3') mostrarBacktest();
+  window.dispatchEvent(new Event('resize'));
+}));
+
+// ---------- aba 1: por fundo ----------
+const COLS_CARTEIRA = [
+  {title: 'Ativo', data: 'CD_ATIVO', render: txt},
+  {title: 'Descrição', data: 'DS_ATIVO', render: txt, defaultContent: ''},
+  {title: 'Qtde', data: 'QT_POS_FINAL', render: v => v == null ? '' : v.toLocaleString('pt-BR', {maximumFractionDigits: 0})},
+  {title: 'R$', data: 'VL_MERC_POS_FINAL', render: v => brl(v)},
+  {title: 'Peso', data: 'peso', render: v => pct(v)},
+  {title: 'Origem', data: 'origem', render: v => '<span class="cinza">' + esc(v) + '</span>', defaultContent: ''},
+];
+function mostrarFundo(cnpj) {
+  const d = DF[cnpj]; if (!d) return;
+  const atraso = seloAtraso(d.dias_atraso);
+  const r2 = d.r2 != null ? d.r2.toFixed(3) : '-';
+  document.getElementById('statsFundo').innerHTML =
+    '<div><b>Fundo:</b> ' + esc(d.nome) + '</div><div><b>CNPJ:</b> ' + esc(cnpj) + '</div>' +
+    '<div><b>Gestor:</b> ' + esc(d.gestor || '-') + '</div><div><b>Administrador:</b> ' + esc(d.admin || '-') + '</div>' +
+    '<div><b>PL:</b> ' + brl(d.pl) + '</div><div><b>Última carteira:</b> ' + esc(d.data_atual || '-') + ' ' + atraso + '</div>' +
+    '<div><b>Obs. de cota:</b> ' + d.n_obs_cota + '</div><div><b>R²:</b> ' + r2 + '</div>' +
+    '<div><b>Peso do modelo (&alpha;):</b> ' + pct(d.alpha, 1) + '</div>';
+  let av = '';
+  if (!d.modelo_usado) av += '<div class="aviso"><b>Sem estimativa:</b> ' + esc(d.motivo) + '. A carteira estimada repete a última divulgada.</div>';
+  if (d.confid) {
+    const cats = d.confid.categorias.map(c => esc(c.categoria) + ' (' + c.n + 'x, ' + brl(c.valor) + (c.fim_sigilo ? ', sigilo até ' + esc(c.fim_sigilo) : '') + ')').join(' · ');
+    av += '<div class="aviso"><b>Posições sob sigilo (CONFID) em ' + esc(d.confid.data) + ':</b> ' + d.confid.n +
+          ' posição(ões), total ' + brl(d.confid.total_brl) + '. Não entram na carteira nem na estimativa.<br>' + cats + '</div>';
+  }
+  document.getElementById('avisos').innerHTML = av;
+  document.getElementById('subAnt').innerHTML = 'data: <b>' + esc(d.data_anterior || '-') + '</b>';
+  document.getElementById('subAtual').innerHTML = 'data: <b>' + esc(d.data_atual || '-') + '</b> ' + atraso;
+  document.getElementById('subEst').innerHTML = 'base: <b>' + esc(d.data_atual || '-') + '</b> · alvo: <b>' + esc(D.data_referencia) + '</b> · R²: ' + r2;
+  document.getElementById('subGraf').innerHTML = 'base: <b>' + esc(d.data_atual || '-') + '</b>';
+  tabela('tblAnt', d.anterior, COLS_CARTEIRA, [[4, 'desc']]);
+  tabela('tblAtual', d.atual, COLS_CARTEIRA, [[4, 'desc']]);
+  tabela('tblEst', d.estimada, [
+    {title: 'Ativo', data: 'CD_ATIVO', render: txt},
+    {title: 'Peso divulgado', data: 'w_anterior', render: v => pct(v)},
+    {title: 'Peso estimado', data: 'w_estimado', render: v => pct(v)},
+    {title: '&Delta; (pp)', data: 'delta_pp', render: v => pp(v)},
+    {title: 'Origem', data: 'origem', render: v => '<span class="cinza">' + esc(v) + '</span>', defaultContent: ''},
+  ], [[3, 'desc']], 15);
+  const top = d.estimada.slice().sort((a, b) => Math.abs(b.delta_pp) - Math.abs(a.delta_pp)).slice(0, 20).reverse();
+  Plotly.newPlot('grafDelta', [{type: 'bar', orientation: 'h', y: top.map(x => x.CD_ATIVO), x: top.map(x => x.delta_pp),
+    marker: {color: top.map(x => x.delta_pp >= 0 ? '#4caf50' : '#f44336')}}],
+    {...LAYOUT, margin: {l: 80, r: 20, t: 10, b: 40}, xaxis: {...LAYOUT.xaxis, title: 'Δ (pp)'}}, SEM_BARRA);
+}
+
+// ---------- aba 2: por ativo ----------
+const COLS_MOV = [
+  {title: 'Fundo', data: 'Fundo', render: txt}, {title: 'Gestor', data: 'Gestor', render: txt},
+  {title: 'Antes', data: 'w_anterior', render: v => pct(v)}, {title: 'Estim.', data: 'w_estimado', render: v => pct(v)},
+  {title: '&Delta; (pp)', data: 'delta_pp', render: v => pp(v)}, {title: '&Delta; (R$)', data: 'delta_brl', render: v => brlCor(v)},
+];
+function mostrarAtivo(t) {
+  const d = DA[t]; if (!d) return;
+  document.getElementById('statsAtivo').innerHTML = '<div><b>Ativo:</b> ' + esc(t) + '</div><div><b>Fundos com posição:</b> ' + d.n_fundos +
+    '</div><div><b>R$ estimado (sem dupla contagem FIC/fundo investido):</b> ' + brl(d.total_brl) + '</div>';
+  tabela('tblAum', d.aumentos, COLS_MOV, [[4, 'desc']]);
+  tabela('tblRed', d.reducoes, COLS_MOV, [[4, 'asc']]);
+  tabela('tblDet', d.detentores, [
+    {title: 'Fundo', data: 'Fundo', render: txt}, {title: 'Gestor', data: 'Gestor', render: txt},
+    {title: 'Peso estim.', data: 'w_estimado', render: v => pct(v)}, {title: 'R$ estim.', data: 'valor_estimado_brl', render: v => brl(v)},
+  ], [[3, 'desc']]);
+  const todos = d.aumentos.concat(d.reducoes).sort((a, b) => b.delta_pp - a.delta_pp);
+  Plotly.newPlot('grafAtivo', [{type: 'bar', x: todos.map(x => (x.Fundo || '').slice(0, 30)), y: todos.map(x => x.delta_pp),
+    marker: {color: todos.map(x => x.delta_pp >= 0 ? '#4caf50' : '#f44336')}}],
+    {...LAYOUT, margin: {l: 50, r: 20, t: 10, b: 120}, xaxis: {...LAYOUT.xaxis, tickangle: -45}, yaxis: {...LAYOUT.yaxis, title: 'Δ (pp)'}}, SEM_BARRA);
+}
+
+// ---------- aba 3: backtest ----------
+let btMostrado = false;
+function mostrarBacktest() {
+  if (btMostrado) return; btMostrado = true;
+  if (!BT) { document.getElementById('btVazio').style.display = 'block'; document.getElementById('btConteudo').style.display = 'none'; return; }
+  const a = BT.agg;
+  const kpi = (l, v, c) => '<div class="kpi ' + (c || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div></div>';
+  const f3 = x => x == null ? '-' : x.toFixed(3);
+  document.getElementById('btKpis').innerHTML =
+    kpi('Observações', a.n_obs.toLocaleString('pt-BR')) + kpi('Fundos', a.n_fundos.toLocaleString('pt-BR')) +
+    kpi('Regressão rodou em', pct(a.pct_modelo_usado, 0)) +
+    kpi('MAE modelo', pct(a.mae_w)) + kpi('MAE naïve', pct(a.mae_naive)) +
+    kpi('Ganho vs. naïve', a.ganho == null ? '-' : (a.ganho * 100).toFixed(3) + ' pp', a.ganho > 0 ? 'bom' : a.ganho < 0 ? 'ruim' : '') +
+    kpi('Vitórias / derrotas', pct(a.pct_vitorias, 0) + ' / ' + pct(a.pct_derrotas, 0)) +
+    kpi('Cobertura', pct(a.cobertura, 0)) + kpi('Acerto de direção', a.dir_acc == null ? '-' : pct(a.dir_acc, 1)) +
+    kpi('Precisão top-' + a.top_k, a.topk_prec == null ? '-' : pct(a.topk_prec, 1)) +
+    kpi('Corr. Δ est. × real', f3(a.corr_delta)) + kpi('R² médio', f3(a.r2_fit));
+  const hist = (id, x, cor, titulo, xbins) => Plotly.newPlot(id, [{type: 'histogram', x: x, marker: {color: cor}, xbins: xbins}],
+    {...LAYOUT, xaxis: {...LAYOUT.xaxis, title: titulo}, yaxis: {...LAYOUT.yaxis, title: 'frequência'}}, SEM_BARRA);
+  hist('histMae', BT.hist.mae_w, '#5b9bd5', 'MAE de peso (0-1)');
+  hist('histGanho', BT.hist.ganho, '#4caf50', 'ganho vs. naïve');
+  hist('histDir', BT.hist.dir_acc, '#ffb74d', 'acerto de direção', {start: 0, end: 1.0001, size: 0.05});
+  hist('histCorr', BT.hist.corr_delta, '#ba68c8', 'correlação');
+  const ts = BT.ts;
+  Plotly.newPlot('grafTs', [
+    {type: 'scatter', mode: 'lines+markers', name: 'acerto de direção', x: ts.map(r => r.data_alvo), y: ts.map(r => r.dir_acc), line: {color: '#5b9bd5'}},
+    {type: 'scatter', mode: 'lines+markers', name: 'ganho vs. naïve', x: ts.map(r => r.data_alvo), y: ts.map(r => r.ganho), line: {color: '#4caf50'}, yaxis: 'y2'},
+  ], {...LAYOUT, margin: {l: 60, r: 60, t: 10, b: 40}, yaxis: {title: 'acerto', gridcolor: '#2a2e38', range: [0, 1]},
+      yaxis2: {title: 'ganho', overlaying: 'y', side: 'right'}, legend: {orientation: 'h'}}, SEM_BARRA);
+  const cols = [
+    {title: 'Fundo', data: 'Fundo', render: txt}, {title: 'Gestor', data: 'Gestor', render: txt}, {title: 'N', data: 'n_observacoes'},
+    {title: 'MAE', data: 'mae_w_medio', render: v => pct(v)}, {title: 'MAE naïve', data: 'mae_naive_medio', render: v => pct(v)},
+    {title: 'Ganho', data: 'ganho_medio', render: v => v == null ? '' : '<span class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 'cinza') + '">' + (v * 100).toFixed(3) + ' pp</span>'},
+    {title: 'Dir.', data: 'dir_acc_medio', render: v => pct(v, 0), defaultContent: ''},
+    {title: 'Cobert.', data: 'cobertura_media', render: v => pct(v, 0), defaultContent: ''},
+    {title: 'Top-k', data: 'topk_prec_medio', render: v => pct(v, 0), defaultContent: ''},
+    {title: 'R²', data: 'r2_fit_medio', render: v => v == null ? '' : v.toFixed(3), defaultContent: ''},
+  ];
+  tabela('tblBtTop', BT.ranking, cols, [[5, 'desc']], 15);
+  tabela('tblBtPior', BT.piores, cols, [[5, 'asc']]);
+}
+
+// ---------- inicialização ----------
+new Busca('inGestor', 'ddGestor', GESTORES.map(g => ({...g, _rotulo: g.nome, _busca: g.nome})),
+  (it, q) => '<div>' + destacar(it.nome, q) + '</div><div class="sub">' + it.n_fundos + ' fundo' + (it.n_fundos > 1 ? 's' : '') + '</div>',
+  it => { filtroGestor = it; buscaFundo.itens = itensFundo(it.cnpjs); document.getElementById('inFundo').value = ''; });
+buscaFundo = new Busca('inFundo', 'ddFundo', itensFundo(null),
+  (it, q) => '<div>' + destacar(it.nome, q) + '</div><div class="sub">' + esc(it.gestor || 'sem gestor') + ' · R$ ' + it.pl_mi.toFixed(0) + ' mi · ' + esc(it.cnpj) + '</div>',
+  it => mostrarFundo(it.cnpj));
+new Busca('inAtivo', 'ddAtivo', ATIVOS.map(t => ({codigo: t, _rotulo: t, _busca: t})),
+  (it, q) => '<div>' + destacar(it.codigo, q) + '</div>', it => mostrarAtivo(it.codigo));
+
+if (FUNDOS.length) { document.getElementById('inFundo').value = FUNDOS[0].nome; mostrarFundo(FUNDOS[0].cnpj); }
+if (ATIVOS.length) { document.getElementById('inAtivo').value = ATIVOS[0]; mostrarAtivo(ATIVOS[0]); }
+</script>
+</body>
+</html>

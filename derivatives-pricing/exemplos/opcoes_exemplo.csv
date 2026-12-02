@@ -1,0 +1,11 @@
+# Opcoes HIPOTETICAS. modelo: black_scholes | black76 (subjacente = futuro) | idi (subjacente = IDI)
+# du = dias uteis; vol e dividend_yield em decimal ao ano; premio_observado vazio = sem vol implicita
+id,modelo,tipo,subjacente,strike,du,vol,dividend_yield,premio_observado
+acao_call_atm,black_scholes,call,50.0,50.0,63,0.3,0.0,3.99
+acao_put_otm,black_scholes,put,50.0,45.0,63,0.34,0.0,1.07
+acao_call_div,black_scholes,call,50.0,55.0,126,0.28,0.04,2.92
+acao_put_itm_div,black_scholes,put,50.0,55.0,126,0.28,0.04,
+futuro_indice_call,black76,call,130000.0,132000.0,42,0.22,0.0,4091.59
+futuro_cambio_put,black76,put,5.5,5.4,21,0.15,0.0,0.0463
+idi_call,idi,call,10000.0,10335.46,63,0.01,0.0,
+acao_call_arbitragem,black_scholes,call,50.0,40.0,21,0.3,0.0,9.93

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "risk-engine"
+version = "1.0.0"
+description = "Risco de mercado e de liquidez: núcleo em R (base R) e extensões em Python (cauda, limites, resgates)"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.1",
+    "numpy",
+    "scipy",
+    "plotly",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+risk-engine = "risk_engine.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::FutureWarning", "ignore::RuntimeWarning"]
+
+[tool.ruff]
+line-length = 120

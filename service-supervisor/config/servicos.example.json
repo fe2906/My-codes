@@ -1,0 +1,63 @@
+{
+  "_leia": "Inventário de EXEMPLO (bots fictícios em exemplos/bots). Para usar de verdade: copie para config/servicos.json (fora do git), ajuste e rode 'supervisor validar'. Bloco novo entra com \"ativo\": false até o bot estar revisado: com true, o guardião o sobe sozinho em até 10 min. Para subir só ele: 'supervisor adicionar <nome>'. Campos explicados no README.",
+
+  "python_padrao": "python",
+
+  "alertas": {
+    "resumo_diario": "08:30",
+    "repetir_alerta_horas": 4,
+    "reinicios_para_alertar_por_hora": 4,
+    "canais": [
+      {"tipo": "log", "nome": "registro", "arquivo": "%SUPERVISOR_RUNTIME%\\alertas.jsonl"},
+      {"tipo": "arquivo", "nome": "caixa-de-saida", "pasta": "%SUPERVISOR_RUNTIME%\\caixa_saida", "nivel_minimo": "aviso",
+       "_leia": "um .txt por mensagem: outro programa (um bot de chat, por exemplo) pode entregar. Se esse programa for um serviço supervisionado, ponha \"depende_de\": \"<nome>\""},
+      {"tipo": "email", "nome": "email", "ativo": false, "nivel_minimo": "grave",
+       "_leia": "SMTP com STARTTLS. Defina no ambiente: SUPERVISOR_SMTP_HOST, SUPERVISOR_SMTP_PORTA, SUPERVISOR_SMTP_USUARIO, SUPERVISOR_SMTP_SENHA, SUPERVISOR_SMTP_DE e SUPERVISOR_SMTP_PARA"},
+      {"tipo": "webhook", "nome": "chat", "ativo": false, "url_env": "SUPERVISOR_WEBHOOK_URL", "campo_texto": "text",
+       "_leia": "POST JSON {\"text\": ...}: serve para Slack, Teams, Discord ou um bot próprio. A URL fica só no ambiente (costuma conter o token)"}
+    ]
+  },
+
+  "servicos": [
+    {
+      "nome": "coletor-precos",
+      "descricao": "Coletor de preços (exemplo): gera cotações sintéticas a cada 30 s e grava em CSV",
+      "ativo": true,
+      "pasta": "exemplos/bots",
+      "script": "coletor_precos.py",
+      "args": ["--intervalo", "30"],
+      "memoria_max": "200M",
+      "batimento": {"tipo": "cliente", "max_min": 3, "tolerancia_inicio_min": 2}
+    },
+    {
+      "nome": "relatorio-diario",
+      "descricao": "Relatório diário (exemplo): às 18:00 consolida o dia e manda o resumo pelos canais de alerta",
+      "ativo": true,
+      "pasta": "exemplos/bots",
+      "script": "relatorio_diario.py",
+      "args": ["--hora", "18:00"],
+      "reinicio_diario": "0 5 * * *",
+      "memoria_max": "300M",
+      "batimento": {"tipo": "cliente", "max_min": 10, "tolerancia_inicio_min": 5}
+    },
+    {
+      "nome": "job-instavel",
+      "descricao": "Job instável (demonstração): cai e trava de propósito para mostrar o religamento do PM2 e do vigia",
+      "ativo": true,
+      "pasta": "exemplos/bots",
+      "script": "job_instavel.py",
+      "args": ["--modo", "misto"],
+      "memoria_max": "150M",
+      "batimento": {"tipo": "cliente", "max_min": 2, "tolerancia_inicio_min": 1}
+    },
+    {
+      "nome": "supervisor-painel",
+      "descricao": "Painel web local, só leitura (http://127.0.0.1:8765)",
+      "ativo": true,
+      "pasta": ".",
+      "modulo": "supervisor_servicos.painel",
+      "memoria_max": "300M",
+      "batimento": {"tipo": "cliente", "max_min": 5, "tolerancia_inicio_min": 5}
+    }
+  ]
+}

@@ -46,3 +46,9 @@ lgbm-regime-portfolio/data/*
 lgbm-regime-portfolio/data/exemplo/*
 !lgbm-regime-portfolio/data/exemplo/precos_sinteticos.csv
 lgbm-regime-portfolio/outputs*/
+
+# exemplos SINTÉTICOS versionados de propósito (gerados por script com seed fixa)
+!cvm-fund-holdings/exemplos/*.csv
+!risk-engine/exemplos/*.csv
+!derivatives-pricing/exemplos/*.csv
+!recon-system/exemplos/**/*.csv
