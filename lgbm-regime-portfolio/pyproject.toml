@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lgbm-regime"
+version = "1.0.0"
+description = "Seleção de ativos com LightGBM e re-otimização de hiperparâmetros guiada por regimes de Markov"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.1",
+    "numpy",
+    "lightgbm>=4",
+    "scikit-learn",
+    "optuna>=3",
+    "statsmodels",
+    "plotly",
+    "pyyaml",
+    "openpyxl",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+lgbm-regime = "lgbm_regime.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::FutureWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120

@@ -1,0 +1,89 @@
+# =============================================================================
+# Reproduz EXATAMENTE o comportamento do script original (versão 34).
+# Útil para comparar resultados; os problemas conhecidos estão no README.
+# Só as diferenças em relação ao config.yaml são relevantes aqui.
+# =============================================================================
+
+dados:
+  arquivo: data/exemplo/precos_sinteticos.csv
+  data_inicio: "2017-01-01"
+  benchmarks: [IBOV, USD, "S&P 500", DI, USTY2Y, USTY5Y, USTY10Y, CDI]  # o original incluía também a cota do fundo
+  nao_negociaveis: []             # original: Nasdaq, VIX e IBX100 eram tratados como ações
+  ativos_taxa: [DI, USTY2Y, USTY5Y, USTY10Y]
+  benchmark_regime: IBOV
+  coluna_cdi: CDI
+
+features:
+  janela_correlacao: 60
+  correlacoes:
+    ibov_corr:   {coluna: IBOV,      tipo: retorno}
+    usd_corr:    {coluna: USD,       tipo: retorno}
+    sp500_corr:  {coluna: "S&P 500", tipo: retorno}
+    di_corr:     {coluna: DI,        tipo: diferenca}
+    ust10y_corr: {coluna: USTY10Y,   tipo: diferenca}
+
+modelo:
+  horizonte: 5
+  janela_treino: 252
+  retorno_alvo: 0.002
+  early_stopping: 25
+  fracao_validacao: 0.15
+  min_amostras: 50
+  tratamento_nan: zerar
+  rotulo_sem_futuro: zero
+  parametros_fixos: {objective: binary, metric: auc, verbosity: -1, n_jobs: -1, random_state: 42, is_unbalance: true, n_estimators: 1000}
+  parametros_padrao: {learning_rate: 0.05, num_leaves: 31, max_depth: 5, reg_alpha: 0.1, reg_lambda: 0.1, feature_fraction: 0.8, bagging_fraction: 0.8, bagging_freq: 5}
+
+otimizacao:
+  ativa: true
+  trials: 500
+  seed: null
+  folds: 4
+  anos_iniciais: 2
+  anos_fallback: 1
+  min_anos_regime: 1.0
+  espaco_busca:
+    learning_rate:    [0.005, 0.1, log]
+    num_leaves:       [15, 128, int]
+    max_depth:        [3, 12, int]
+    reg_alpha:        [0.0001, 2.0, log]
+    reg_lambda:       [0.0001, 2.0, log]
+    feature_fraction: [0.4, 1.0, float]
+    bagging_fraction: [0.4, 1.0, float]
+    bagging_freq:     [1, 10, int]
+
+regimes:
+  k_regimes: 2
+  min_periodos: 6
+  observacoes_por_ano: 20         # original: int(anos * 20) sobre uma série de 5 em 5 dias
+  historico_completo: false       # original: Markov só sobre as datas que estão sendo simuladas
+
+carteira:
+  prob_minima: 0.55
+  max_ativos: 10
+  peso_maximo: 0.10
+  custo_por_rebalance: 0.0005
+  filtro_correlacao:
+    ativo: true
+    lookback_dias: 60
+    min_ativos: 3
+    vol_lookback_dias: 60
+    vol_historico_dias: 252
+    quantil_vol_baixa: 0.25
+    quantil_vol_alta: 0.75
+    limiar_vol_alta: 0.40
+    limiar_vol_media: 0.55
+    limiar_vol_baixa: 0.70
+
+recomendacao:
+  prob_minima: 0.60
+  aplicar_filtro_correlacao: false
+  tratamento_nan: descartar_linhas   # o original fazia dropna() aqui e fillna(0) no backtest
+
+relatorios:
+  benchmarks_grafico: [IBOV, "S&P 500", CDI]
+  janela_rolling: 60
+
+saida:
+  pasta: outputs_original
+  pasta_parametros: outputs_original/parametros

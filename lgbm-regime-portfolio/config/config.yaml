@@ -1,0 +1,103 @@
+# =============================================================================
+# Configuração da estratégia (modo CORRIGIDO - recomendado)
+# Todos os parâmetros que antes eram variáveis globais do script ficam aqui.
+# Para reproduzir exatamente o script original, use config/config_original.yaml.
+# =============================================================================
+
+dados:
+  arquivo: data/exemplo/precos_sinteticos.csv   # .csv ou .xlsx; 1a coluna = data, demais = preços/níveis
+  data_inicio: "2017-01-01"                     # corte do histórico usado no backtest
+  benchmarks: [IBOV, USD, "S&P 500", DI, USTY2Y, USTY5Y, USTY10Y, CDI]   # viram features, nunca são comprados
+  nao_negociaveis: [Nasdaq, VIX, IBX100]        # índices que estão na planilha mas não são investíveis
+  ativos_taxa: [DI, USTY2Y, USTY5Y, USTY10Y]    # variação em diferença (bps), não em %
+  benchmark_regime: IBOV                        # série usada no Markov switching e no filtro de vol
+  coluna_cdi: CDI                               # índice acumulado do CDI (Sharpe sobre o CDI); null desliga
+
+features:
+  janela_correlacao: 60
+  correlacoes:                                  # nome da feature: série e tipo de variação
+    ibov_corr:   {coluna: IBOV,      tipo: retorno}
+    usd_corr:    {coluna: USD,       tipo: retorno}
+    sp500_corr:  {coluna: "S&P 500", tipo: retorno}
+    di_corr:     {coluna: DI,        tipo: diferenca}
+    ust10y_corr: {coluna: USTY10Y,   tipo: diferenca}
+
+modelo:
+  horizonte: 5                    # dias úteis entre rebalanceamentos (e horizonte do rótulo)
+  janela_treino: 252              # janela deslizante de treino por ativo
+  retorno_alvo: 0.002             # rótulo = 1 se o retorno em `horizonte` dias > 0,2%
+  early_stopping: 25
+  fracao_validacao: 0.15
+  min_amostras: 50
+  tratamento_nan: so_com_preco    # so_com_preco | zerar (original) | descartar_linhas
+  rotulo_sem_futuro: descartar    # descartar | zero (original: últimos dias de treino viravam rótulo 0)
+  parametros_fixos:
+    objective: binary
+    metric: auc
+    verbosity: -1
+    n_jobs: -1
+    random_state: 42
+    is_unbalance: true
+    n_estimators: 1000
+  parametros_padrao:              # usados se não houver otimização nem arquivo de parâmetros
+    learning_rate: 0.05
+    num_leaves: 31
+    max_depth: 5
+    reg_alpha: 0.1
+    reg_lambda: 0.1
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 5
+
+otimizacao:
+  ativa: true                     # re-otimiza (ou carrega) os hiperparâmetros a cada ano
+  trials: 500
+  seed: 42                        # null = não determinístico (como no original)
+  folds: 4                        # TimeSeriesSplit
+  anos_iniciais: 2                # janela da otimização inicial
+  anos_fallback: 1                # janela se não houver regime passado adequado
+  min_anos_regime: 1.0
+  espaco_busca:                   # [mínimo, máximo, escala]
+    learning_rate:    [0.005, 0.1, log]
+    num_leaves:       [15, 128, int]
+    max_depth:        [3, 12, int]
+    reg_alpha:        [0.0001, 2.0, log]
+    reg_lambda:       [0.0001, 2.0, log]
+    feature_fraction: [0.4, 1.0, float]
+    bagging_fraction: [0.4, 1.0, float]
+    bagging_freq:     [1, 10, int]
+
+regimes:
+  k_regimes: 2
+  min_periodos: 6                 # regimes com menos observações são fundidos ao anterior
+  observacoes_por_ano: 50.4       # a série de regime é amostrada a cada `horizonte` dias (252/5)
+  historico_completo: true        # Markov sobre todo o histórico (o original usava só as datas simuladas)
+
+carteira:
+  prob_minima: 0.55
+  max_ativos: 10
+  peso_maximo: 0.10               # o que sobra fica em caixa
+  custo_por_rebalance: 0.0005
+  filtro_correlacao:
+    ativo: true
+    lookback_dias: 60
+    min_ativos: 3
+    vol_lookback_dias: 60
+    vol_historico_dias: 252
+    quantil_vol_baixa: 0.25
+    quantil_vol_alta: 0.75
+    limiar_vol_alta: 0.40
+    limiar_vol_media: 0.55
+    limiar_vol_baixa: 0.70
+
+recomendacao:
+  prob_minima: 0.55               # mesma regra do backtest (o original usava 0,60)
+  aplicar_filtro_correlacao: true # o original não aplicava o filtro na recomendação
+
+relatorios:
+  benchmarks_grafico: [IBOV, "S&P 500", CDI]
+  janela_rolling: 60              # em períodos de rebalanceamento
+
+saida:
+  pasta: outputs
+  pasta_parametros: outputs/parametros   # best_params_initial.csv e best_params_<ano>.csv

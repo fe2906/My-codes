@@ -1,0 +1,10 @@
+pandas>=2.1
+numpy
+lightgbm>=4
+scikit-learn
+optuna>=3
+statsmodels
+plotly
+pyyaml
+openpyxl
+pytest

@@ -37,3 +37,12 @@ daytrading-engine/data/*
 !daytrading-engine/data/ingestion/
 !daytrading-engine/data/reference/
 daytrading-engine/data/cache/
+
+# lgbm-regime-portfolio: só o README dos dados e o exemplo SINTÉTICO
+!lgbm-regime-portfolio/data/
+lgbm-regime-portfolio/data/*
+!lgbm-regime-portfolio/data/README.md
+!lgbm-regime-portfolio/data/exemplo/
+lgbm-regime-portfolio/data/exemplo/*
+!lgbm-regime-portfolio/data/exemplo/precos_sinteticos.csv
+lgbm-regime-portfolio/outputs*/

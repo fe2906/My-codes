@@ -1,0 +1,4 @@
+outputs/
+outputs_original/
+config/*.local.yaml
+!data/exemplo/precos_sinteticos.csv
